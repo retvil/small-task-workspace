@@ -11,7 +11,13 @@ param(
 $ErrorActionPreference = 'Stop'
 $skillDir = Split-Path -Parent $PSScriptRoot            # .../small-task-workspace
 $cfgPath  = Join-Path $skillDir 'smalltask.config.jsonc'
-$cfg      = Get-Content $cfgPath -Raw | ConvertFrom-Json
+function Read-Jsonc([string]$Path) {
+  $raw = Get-Content $Path -Raw -Encoding UTF8
+  $noComments = [regex]::Replace($raw, '^\s*//.*', '', 'Multiline')
+  $noComments = [regex]::Replace($noComments, '/\*[\s\S]*?\*/', '')
+  return ($noComments | ConvertFrom-Json)
+}
+$cfg      = Read-Jsonc $cfgPath
 $rootDir  = $cfg.rootDir
 $slug     = $Slug
 if ([string]::IsNullOrWhiteSpace($slug)) {
