@@ -7,6 +7,8 @@
   { "query": "there's a one-off thing: write a prompt and a temp script to check model availability, save the outputs somewhere tidy", "should_trigger": true },
   { "query": "I just need a scratch workspace to tinker with an idea, nothing to do with my projects", "should_trigger": true },
   { "query": "создай подпапку под мелкие задачи и положи туда скрипт и кэш, я в Downloads, не в проекте", "should_trigger": true },
+  { "query": "in OpenCode I'm in C:\\Users\\me, help me whip up a throwaway node script to hit this API — no repo involved", "should_trigger": true },
+  { "query": "claude: quick one-off, generate a few test fixtures in a scratch folder, I'm not in any project right now", "should_trigger": true },
 
   { "query": "продолжи работу в Y:\\SDProject\\AutoPublisher_bot — почини баг в src/main.py", "should_trigger": false },
   { "query": "fix the failing test in the talos-engine project, cwd is Y:\\SDProject\\TalosEngine", "should_trigger": false },

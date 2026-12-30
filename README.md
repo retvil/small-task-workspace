@@ -1,14 +1,17 @@
 # 📦 small-task-workspace
 
-Agent skill that gives every **off-project / ad-hoc** MiMoCode session its own
+Agent skill that gives every **off-project / ad-hoc** session its own
 isolated per-task folder under a configurable root (default
 `Y:\SDProject\Other\<slug>\`), so plans, temp files, downloads, scripts, and
 fixtures never leak into `AppData`, `C:\Users\*`, or unrelated project roots.
 
+Works across agents: **MiMoCode, OpenCode, Claude Code** (and any agent via
+the universal PS1 fallback). One shared core + thin per-agent adapters.
+
 [![Release](https://img.shields.io/github/v/release/retvil/small-task-workspace?sort=date)](https://github.com/retvil/small-task-workspace/releases)
 [![License MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Skill](https://img.shields.io/badge/skill-small-task-workspace-blue)](SKILL.md)
-[![Clients](https://img.shields.io/badge/clients-MiMoCode%20%7C%20OpenCode%20%7C%20Cline-purple)](SKILL.md)
+[![Clients](https://img.shields.io/badge/agents-MiMoCode%20%7C%20OpenCode%20%7C%20Claude%20Code%20%7C%20any-purple)](SKILL.md)
 
 **🇬🇧 English** | [🇷🇺 Русский](docs/README.ru.md) | [🇺🇦 Українська](docs/README.uk.md) | [🇰🇿 Қазақша](docs/README.kk.md) | [🇩🇪 Deutsch](docs/README.de.md) | [🇫🇷 Français](docs/README.fr.md) | [🇪🇸 Español](docs/README.es.md) | [🇯🇵 日本語](docs/README.ja.md) | [🇵🇱 Polski](docs/README.pl.md) | [🇹🇷 Türkçe](docs/README.tr.md) | [🇨🇳 中文](docs/README.zh.md) | [🇹🇼 繁體中文](docs/README.zh-TW.md)
 
@@ -20,12 +23,15 @@ fixtures never leak into `AppData`, `C:\Users\*`, or unrelated project roots.
 - 🎯 **Fully configurable** — one `smalltask.config.jsonc` drives the root,
   slug rules, templates, index, and triggers. Move the skill to another
   machine by editing that file; no code changes.
-- 🔍 **Auto-trigger** — a MiMoCode plugin hook
-  (`plugin/smalltask-workspace.js`) fires on `session.userQuery.pre`, detects
-  off-project cwd, creates the workspace, and drops a context line for the
-  agent.
-- 🧪 **Windows fallback** — `scripts/new-smalltask.ps1 <slug>` does the same
-  job idempotently when the hook is not connected (older MiMoCode).
+- 🌐 **Universal across agents** — one shared, agent-agnostic core
+  (`plugin/smalltask-core.js`) with thin per-agent adapters:
+  `mimo.js` (MiMoCode), `opencode.js` (OpenCode 2.x), `claude-code.js`
+  (Claude Code `UserPromptSubmit` hook). Add a new agent by writing one
+  thin adapter against the same core — no logic duplication.
+- 🔍 **Auto-trigger** — each agent's native event auto-creates the workspace
+  when the cwd is off-project (deduped per session).
+- 🧪 **Windows fallback for any agent** — `scripts/new-smalltask.ps1 <slug>`
+  does the same job idempotently when no hook is connected.
 - 🛑 **On-project is a no-op** — if the cwd is inside a real project
   (`Y:\SDProject\<Project>\`), the skill declines to create anything and tells
   you to work in that project.
@@ -63,20 +69,36 @@ Edit `smalltask.config.jsonc` (next to this file):
 
 ## 🚀 Install
 
-**Local (recommended):**
+**MiMoCode (local, recommended):**
 
 ```
 npx skills add retvil/small-task-workspace --skill small-task-workspace
 ```
 
-or copy/symlink the repo into your project's `.mimocode/skills/`:
+or copy/symlink the repo into `.mimocode/skills/`. The installed folder
+exposes `/small-task-workspace`; the MiMoCode adapter
+(`plugin/smalltask-workspace.js` → `mimo.js`) auto-triggers with it.
 
-```
-# the skill core is everything EXCEPT docs/, .github/, CHANGELOG.md, CONTRIBUTING.md
+**OpenCode:** point the config at the plugin dir:
+
+```jsonc
+// ~/.config/opencode/opencode.jsonc
+{ "plugins": [ { "package": "<path-to-this-skill>/plugin" } ] }
 ```
 
-The installed folder exposes `/small-task-workspace`; the auto-hook and PS1
-fallback come with it.
+(OpenCode 2.x discovers `server.js` in the package dir; rename/symlink
+`opencode.js` → `server.js` for that layout.)
+
+**Claude Code:** register a `UserPromptSubmit` hook:
+
+```jsonc
+// ~/.claude/settings.json (or a plugin manifest's .claude-plugin/plugin.json)
+{ "hooks": { "UserPromptSubmit": [ { "hooks": [
+  { "type": "command", "command": "node <path-to-this-skill>/plugin/claude-code.js", "timeout": 30 }
+] } ] } }
+```
+
+**Any agent / no hook:** `powershell scripts\new-smalltask.ps1 <slug>`.
 
 ## ❓ FAQ
 
@@ -85,9 +107,13 @@ history, `.git`, and tooling live. The skill's whole point is to stop
 off-project sessions from scattering files in the user profile and in
 unrelated projects.
 
-**Q: The hook didn't fire.** A: MiMoCode 0.1.x ships plugin-based hooks only
-(file hooks land in 0.38.9+). Invoke `/small-task-workspace` manually or run
-`scripts\new-smalltask.ps1 <slug>`.
+**Q: The hook didn't fire.** A: Make sure the right adapter is wired for your
+agent (see **Install**). Otherwise invoke `/small-task-workspace` manually or
+run `scripts\new-smalltask.ps1 <slug>`.
+
+**Q: How do I add support for a new agent (Cursor, Cline, …)?** A: Write one
+thin adapter in `plugin/` that maps that agent's native hook/event onto
+`smalltask-core.js` (`run(text, cwd, cfg)`). No core or config changes needed.
 
 **Q: Is it idempotent?** A: Yes. Re-running for an existing slug only refreshes
 the index row; a collision gets the date suffix instead of an overwrite.

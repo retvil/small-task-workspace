@@ -1,0 +1,178 @@
+// small-task-workspace — shared core (agent-agnostic)
+//
+// This is the ONE place that knows how to:
+//   1. read smalltask.config.jsonc (JSONC-tolerant)
+//   2. decide whether a cwd is "off-project"
+//   3. derive a slug
+//   4. create the per-task workspace (folder + templates + index row)
+//
+// Every per-agent plugin adapter (MiMoCode, OpenCode, Claude Code, Cline, ...)
+// imports from this file and maps its OWN native event/context onto these
+// functions. Adapters stay thin; this file stays universal.
+//
+// ESM. No top-level side effects, no console noise, no throws on the hot path
+// — every public function is defensive so a plugin loader can never crash a
+// host agent because of us.
+
+import {
+  mkdirSync, existsSync, cpSync, appendFileSync, readFileSync, writeFileSync,
+} from 'node:fs';
+import { join, dirname } from 'node:path';
+
+// Skill root = parent of the plugin/ dir that contains this file's sibling.
+// Resolved lazily + defensively so the import itself never throws.
+function resolveWin(p) {
+  // Node ESM URL-to-path on Windows drops the drive-letter colon (file:///C:/...
+  // → /C:/...). Re-add it so fs calls hit the real Windows path.
+  if (/^\/[a-zA-Z]:/.test(p)) return p.slice(1);
+  return p;
+}
+
+function skillRoot() {
+  try {
+    return resolveWin(dirname(dirname(new URL(import.meta.url).pathname)));
+  } catch {
+    return process.cwd();
+  }
+}
+
+const CONFIG_NAME = 'smalltask.config.jsonc';
+
+// Defaults mirror smalltask.config.jsonc. If the config is missing or corrupt,
+// the core still works with sane values instead of throwing.
+const DEFAULTS = {
+  rootDir: 'Y:\\SDProject\\Other',
+  slugStyle: 'kebab-case',
+  slugMaxWords: 5,
+  slugMaxLen: 30,
+  collisionSuffix: 'YYYYMMDD',
+  templateDir: 'assets/templates',
+  indexFile: 'README.md',
+  offProjectRoots: ['Y:\\SDProject'],
+  memoryRule: 'auto',
+  autoHook: true,
+};
+
+function readJsonc(path) {
+  const raw = readFileSync(path, 'utf8');
+  const stripped = raw
+    .replace(/\/\*[\s\S]*?\*\//g, '')          // block comments
+    .replace(/^\s*\/\/.*$/gm, '');              // line comments
+  return JSON.parse(stripped);
+}
+
+/** Load + merge config. Never throws; returns at least DEFAULTS. */
+export function loadConfig() {
+  let user = {};
+  try {
+    const p = join(skillRoot(), CONFIG_NAME);
+    if (existsSync(p)) user = readJsonc(p);
+  } catch {
+    user = {};
+  }
+  return { ...DEFAULTS, ...user };
+}
+
+const norm = (s) => (s || '').replace(/\\/g, '/').toLowerCase();
+
+/**
+ * A cwd is "off-project" when it is NOT under any <root>/<something>.
+ * i.e. it is not inside offProjectRoots/<Project>/... and not the bare root
+ * itself being a project marker. Mirrors the PS1 fallback + prior draft.
+ */
+export function isOffProject(cwd, cfg = loadConfig()) {
+  const c = norm(cwd);
+  if (!c) return false;
+  const roots = Array.isArray(cfg.offProjectRoots) ? cfg.offProjectRoots : DEFAULTS.offProjectRoots;
+  return roots.every((root) => {
+    const r = norm(root);
+    return !(c.startsWith(r + '/') && c !== r);
+  });
+}
+
+/** Derive a slug from task text per the config's slug rules. */
+export function slugify(text, cfg = loadConfig()) {
+  const words = (text || '')
+    .toLowerCase()
+    .split(/[\s\-_]+/)
+    .filter(Boolean)
+    .slice(0, cfg.slugMaxWords || DEFAULTS.slugMaxWords);
+  let slug = cfg.slugStyle === 'snake' ? words.join('_') : words.join('-');
+  slug = slug.replace(/[^a-z0-9\-_]/g, '');
+  if (slug.length > (cfg.slugMaxLen || DEFAULTS.slugMaxLen)) {
+    slug = slug.slice(0, cfg.slugMaxLen || DEFAULTS.slugMaxLen);
+  }
+  return slug;
+}
+
+function todayYmd() {
+  return new Date().toISOString().slice(0, 10).replace(/-/g, '');
+}
+
+/**
+ * Create the per-task workspace (idempotent): mkdir rootDir + <slug> (with
+ * collision suffix if taken), copy templates, append an index row.
+ * Returns the created taskDir path, or null on any failure.
+ */
+export function createWorkspace(slug, cwd = process.cwd(), cfg = loadConfig()) {
+  if (!slug) return null;
+  try {
+    const root = cfg.rootDir;
+    let taskDir = join(root, slug);
+    if (existsSync(taskDir)) {
+      const suffix = cfg.collisionSuffix === 'YYYYMMDD'
+        ? todayYmd()
+        : String(cfg.collisionSuffix || todayYmd());
+      taskDir = join(root, `${slug}-${suffix}`);
+    }
+    mkdirSync(root, { recursive: true });
+    if (!existsSync(taskDir)) {
+      mkdirSync(taskDir, { recursive: true });
+      const tpl = join(skillRoot(), cfg.templateDir || DEFAULTS.templateDir);
+      if (existsSync(tpl)) cpSync(tpl, taskDir, { recursive: true });
+    }
+    // index row
+    const index = join(root, cfg.indexFile || DEFAULTS.indexFile);
+    const marker = `| ${slug} |`;
+    let body = existsSync(index) ? readFileSync(index, 'utf8') : '';
+    if (!body.includes(marker)) {
+      if (!existsSync(index)) {
+        writeFileSync(index,
+          '# Small-task index\n\n| slug | created | status | cwd |\n|---|---|---|---|\n');
+        body = readFileSync(index, 'utf8');
+      }
+      appendFileSync(index, `| ${slug} | ${new Date().toISOString().slice(0, 10)} | open | ${cwd} |\n`);
+    }
+    return taskDir;
+  } catch {
+    return null;
+  }
+}
+
+/** One-line context reminder an agent can emit for the user/session. */
+export function contextLine(taskDir) {
+  return `OFF-PROJECT WORKSPACE: ${taskDir} — plans/skills/temp files go here, not to AppData or project roots.`;
+}
+
+/**
+ * High-level entry for adapters: given a host-provided cwd + task text,
+ * do the whole thing and return { slug, taskDir, context, offProject }.
+ * No-op (offProject=false, taskDir=null) when cwd is inside a real project.
+ */
+export function run(taskText, cwd = process.cwd(), cfg = loadConfig()) {
+  const off = isOffProject(cwd, cfg);
+  if (!off || !cfg.autoHook) return { offProject: off, slug: null, taskDir: null, context: '' };
+  const slug = slugify(taskText, cfg);
+  if (!slug) return { offProject: off, slug: null, taskDir: null, context: '' };
+  const taskDir = createWorkspace(slug, cwd, cfg);
+  return {
+    offProject: off,
+    slug,
+    taskDir,
+    context: taskDir ? contextLine(taskDir) : '',
+  };
+}
+
+export default {
+  loadConfig, isOffProject, slugify, createWorkspace, contextLine, run,
+};

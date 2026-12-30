@@ -2,22 +2,41 @@
 name: small-task-workspace
 description: >
   Create an isolated per-task workspace under a configurable root (default
-  Y:\SDProject\Other\<slug>) for off-project / ad-hoc MiMoCode sessions, so
-  that plans, temp files, downloads, scripts, and fixtures never leak into
-  AppData, C:\Users\*, or foreign project roots. Auto-triggers via the
-  MiMoCode plugin hook on `session.userQuery.pre` when the session cwd is
-  outside any configured offProjectRoots. Use this skill whenever the user
-  starts a small task outside a real project, says "мелкая задача вне
-  проекта", "ad-hoc", "вне Y:\SDProject", "скрипт куда-нибудь временно", or
-  when the session cwd is NOT under Y:\SDProject\<Project>\. Falls back to
-  the /small-task-workspace manual invocation or
-  scripts\new-smalltask.ps1 <slug> if the plugin hook is not connected.
+  Y:\SDProject\Other\<slug>) for off-project / ad-hoc sessions in ANY of the
+  supported coding agents (MiMoCode, OpenCode, Claude Code), so that plans,
+  temp files, downloads, scripts, and fixtures never leak into AppData,
+  C:\Users\*, or foreign project roots. One shared core (plugin/smalltask-core.js)
+  + thin per-agent adapters (mimo.js, opencode.js, claude-code.js) auto-trigger
+  when the session cwd is outside any configured offProjectRoots. Use this
+  skill whenever the user starts a small task outside a real project, says
+  "мелкая задача вне проекта", "ad-hoc", "вне Y:\SDProject", "скрипт
+  куда-нибудь временно", or when the session cwd is NOT under
+  Y:\SDProject\<Project>\. Falls back to the /small-task-workspace manual
+  invocation or scripts\new-smalltask.ps1 <slug> if a hook is not connected.
 ---
 
 # small-task-workspace
 
 Isolate off-project work into a per-task folder so the session leaves no
-junk in the user profile or in unrelated projects.
+junk in the user profile or in unrelated projects. Works across agents.
+
+## Architecture (universal, agent-agnostic)
+
+- **`plugin/smalltask-core.js`** — the ONE place that knows how to read the
+  config, decide off-project, slug, and create the workspace. Agent-agnostic.
+- **Thin per-agent adapters** that map each host's native surface onto the core:
+  - `plugin/mimo.js` — MiMoCode `@mimo-ai/plugin@0.1.6`
+    (`session.userQuery.pre` → `core.run()`).
+  - `plugin/opencode.js` — OpenCode 2.x `@opencode/plugin`
+    (`ctx.session.hook("prompt", …)` + `ctx.location.directory`).
+  - `plugin/claude-code.js` — Claude Code `UserPromptSubmit` hook (stdin JSON).
+- **Entry shims:** `plugin/smalltask-workspace.js` re-exports `mimo.js` so
+  MiMoCode's existing plugin registration keeps working.
+- **Windows fallback:** `scripts/new-smalltask.ps1 <slug>` — idempotent, works
+  in every agent when no hook is wired.
+
+Each host loads its own adapter; the adapters are isolated from each other, so
+a bug in one can't take down a different agent.
 
 ## When to use / when NOT
 
@@ -33,25 +52,21 @@ for project work fragments that project's state.
 
 **Why the split matters:** the failure mode this skill prevents is the agent
 silently dropping caches, models, temp files, and plans into
-`C:\Users\...\AppData` or into the root of some project — accumulating "junk
-in the system disk" and polluting repos that have nothing to do with the
-task. Every artifact of an off-project session goes to one predictable,
-per-task folder instead.
+`C:\Users\...\AppData` or into the root of some project. Every artifact of an
+off-project session goes to one predictable, per-task folder instead.
 
 ## Three levels (auto → manual → fallback)
 
-1. **Auto (preferred):** the plugin hook (`plugin/smalltask-workspace.js`)
-   fires on `session.userQuery.pre`. If the cwd is off-project and
-   `autoHook` is true, it creates the workspace and prints the context line
-   for you. You (the agent) get a `OFF-PROJECT WORKSPACE: ...` reminder in
-   context and just use that folder.
-2. **Manual:** if the hook did not fire (older MiMoCode, or hook disabled),
-   invoke this skill directly (`/small-task-workspace`). It performs the same
-   steps.
-3. **Fallback:** if the skill itself can't run, execute the bundled script:
-   `powershell <skill-dir>\scripts\new-smalltask.ps1 <slug>`. It is
-   idempotent and does exactly one thing: create the folder + templates +
-   index row.
+1. **Auto (preferred, per-agent):** the host's adapter fires on its native
+   event (MiMoCode `session.userQuery.pre`, OpenCode `prompt` session hook,
+   Claude Code `UserPromptSubmit`). If the cwd is off-project and `autoHook`
+   is true, it creates the workspace. Deduped per session so it only runs
+   once per session.
+2. **Manual:** invoke this skill directly (`/small-task-workspace`). It
+   performs the same steps through the shared core.
+3. **Fallback:** `powershell <skill-dir>\scripts\new-smalltask.ps1 <slug>` —
+   reads the same config, creates the folder + templates + index row. Works
+   regardless of which agent is running.
 
 Pick the highest level available; never all three.
 
@@ -108,18 +123,32 @@ step 4: the new row is in `<rootDir>\<indexFile>`. After step 5: the context
 line has been emitted. For the **on-project** case, verify that a new folder
 was **not** created under `rootDir` — the skill must be a no-op there.
 
+## Per-agent wiring
+
+- **MiMoCode:** the plugin is the skill's `plugin/` dir; `smalltask-workspace.js`
+  re-exports `mimo.js`. Nothing to register — it's loaded with the skill.
+- **OpenCode:** add to `~/.config/opencode/opencode.jsonc`:
+  `"plugins": [{ "package": "<path-to-this-skill>/plugin" }]` and name the
+  entry file `server.js` (OpenCode 2.x discovers `server.js`; see `opencode.js`).
+- **Claude Code:** register a `UserPromptSubmit` hook in
+  `~/.claude/settings.json` (or a plugin manifest) whose `command` is
+  `node <this-skill>/plugin/claude-code.js`. The adapter reads the hook's
+  stdin JSON and emits the workspace context line as additional context.
+- **Any agent (fallback):** `scripts\new-smalltask.ps1 <slug>`.
+
 ## Fallback command
 
-`powershell <skill-dir>\scripts\new-smalltask.ps1 <slug>` — run this when the
-plugin hook is not connected or the skill is unavailable. It reads the same
-`smalltask.config.jsonc`, creates the folder, copies templates, and updates
-the index. It is idempotent: re-running for an existing slug only refreshes
-the index row.
+`powershell <skill-dir>\scripts\new-smalltask.ps1 <slug>` — run this when no
+hook is connected. It reads the same `smalltask.config.jsonc`, creates the
+folder, copies templates, and updates the index. It is idempotent:
+re-running for an existing slug only refreshes the index row.
 
 ## Bundled resources
 
 - Templates live in `assets/templates/` (`PLAN.md`, `PROGRESS.md`,
   `.skills/`, `.tmp/`, `artifacts/`) — referenced, not duplicated here.
 - The Windows fallback is `scripts/new-smalltask.ps1`.
-- The auto-trigger hook is `plugin/smalltask-workspace.js`.
+- The universal core is `plugin/smalltask-core.js`.
+- Per-agent adapters: `plugin/mimo.js`, `plugin/opencode.js`,
+  `plugin/claude-code.js`.
 - The config is `smalltask.config.jsonc` in this directory.
