@@ -13,8 +13,15 @@ Agent-скілл, який кожному **off-project / ad-hoc** MiMoCode-се
 
 - ⚡ **Одна передбачувана папка на задачу** — кожна off-project сесія отримує `<rootDir>\<slug>\` із готовими `PLAN.md`, `PROGRESS.md`, `.skills/`, `.tmp/`, `artifacts/`.
 - 🎯 **Повністю налаштовується** — один `smalltask.config.jsonc` керує коренем, правилами slug, шаблонами, індексом і тригерами. Перенесення на іншу машину = правка цього файлу, без змін коду.
-- 🔍 **Авто-тригер** — плагін-хук MiMoCode (`plugin/small-task-workspace.js`) спрацьовує на `session.userQuery.pre`, визначає off-project cwd, створює workspace і видає рядок контексту агенту.
-- 🧪 **Windows fallback** — `scripts/new-smalltask.ps1 <slug>` робить те саме ідемпотентно, коли хук не підключено (старі MiMoCode).
+- 🌐 **Універсально для агентів** — одне спільне, агент-агностичне ядро
+  `plugin/smalltask-core.js` із тонкими по-агентними адаптерами:
+  `mimo.js` (MiMoCode), `opencode.js` (OpenCode 2.x),
+  `claude-code.js` (хук Claude Code `UserPromptSubmit`). Новий агент =
+  один тонкий адаптер над тим самим ядром — без дублювання логіки.
+- 🔍 **Авто-тригер** — нативна подія кожного агента сама створює
+  workspace, коли cwd поза проєктом (без дублів в межах сесії).
+- 🧪 **PS1 fallback для будь-якого агента** — `scripts/new-smalltask.ps1 <slug>`
+  ідемпотентно робить те саме, коли хук не підключено.
 - 🛑 **On-project = no-op** — якщо cwd всередині справжнього проєкту (`Y:\SDProject\<Project>\`), скіл відмовляється створювати щось і каже працювати в проєкті.
 - 📋 **Індекс** — кожна задача додає рядок у `<rootDir>\<indexFile>` (типово `Y:\SDProject\Other\README.md`): `slug | created | status | cwd`.
 
@@ -47,17 +54,46 @@ powershell scripts\new-smalltask.ps1 <slug>                    → PS1 fallback,
 
 ## 🚀 Встановлення
 
+**MiMoCode (локально, рекомендую):**
+
 ```
 npx skills add retvil/small-task-workspace --skill small-task-workspace
 ```
 
 Або скопіюйте/сробіть symlink репо в `.mimocode/skills/` вашого проєкту.
+Скіл дає `/small-task-workspace`; адаптер MiMoCode
+(`plugin/smalltask-workspace.js` → `mimo.js`) авто-тригерить його.
+
+**OpenCode:** вкажіть конфіг у каталог плагіна:
+
+```jsonc
+// ~/.config/opencode/opencode.jsonc
+{ "plugins": [ { "package": "<path-to-this-skill>/plugin" } ] }
+```
+
+**Claude Code:** зареєструйте хук `UserPromptSubmit`:
+
+```jsonc
+// ~/.claude/settings.json (або .claude-plugin/plugin.json)
+{ "hooks": { "UserPromptSubmit": [ { "hooks": [
+  { "type": "command", "command": "node <path-to-this-skill>/plugin/claude-code.js", "timeout": 30 }
+] } ] } }
+```
+
+**Будь-який агент / без хука:** `powershell scripts\new-smalltask.ps1 <slug>`.
 
 ## ❓ FAQ
 
 **Чому тільки off-project?** Робота в проєкті має жити в її репо (історія, `.git`, тулінг). Скіл якраз зупиняє off-project сесії, що розкидають файли по профілю та чужих проєктах.
 
-**Хук не спрацював.** У MiMoCode 0.1.x лише plugin-based hooks (file hooks з 0.38.9+). Викликайте `/small-task-workspace` вручну або `scripts\new-smalltask.ps1 <slug>`.
+**Хук не спрацював.** Переконайтеся, що підключено адаптер вашого агента
+(див. **Встановлення**). Інакше викликайте `/small-task-workspace` вручну
+або `scripts\new-smalltask.ps1 <slug>`.
+
+**Як додати нового агента (Cursor, Cline, …)?** Напишіть один тонкий
+адаптер в `plugin/`, який мапить нативну подію/хук агента на
+`smalltask-core.js` (`run(text, cwd, cfg)`). Жодних змін ядра чи
+конфігу не потрібно.
 
 **Ідемпотентно?** Так. Повторний запуск для існуючого slug лише оновлює рядок індексу; при колізії додається суфікс дати, без перезапису.
 

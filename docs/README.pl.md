@@ -13,8 +13,13 @@ Agent-skill, który przyznaje każdej sesji **poza projektem / ad-hoc** MiMoCode
 
 - ⚡ **Jeden przewidywalny folder na zadanie** — każda sesja poza projektem otrzymuje `<rootDir>\<slug>\` z gotowymi `PLAN.md`, `PROGRESS.md`, `.skills/`, `.tmp/`, `artifacts/`.
 - 🎯 **W pełni konfigurowalny** — jeden `smalltask.config.jsonc` steruje rdzeniem, regułami sluga, szablonami, indeksem i wyzwalaczami. Przeniesienie na inną maszynę = edycja tego pliku, bez zmian w kodzie.
-- 🔍 **Wyzwalacz automatyczny** — hook plugin MiMoCode (`plugin/smalltask-workspace.js`) odpala się na `session.userQuery.pre`, wykrywa cwd poza projektem, tworzy workspace i podaje agentowi wiersz kontekstu.
-- 🧪 **Rezerwa Windows** — `scripts/new-smalltask.ps1 <slug>` robi to samo potęgowo, gdy hook nie jest podłączony (starsze MiMoCode).
+- 🔍 **Wyzwalacz automatyczny** — uniwersalne adaptery dla MiMoCode,
+  OpenCode i Claude Code (`plugin/mimo.js`, `plugin/opencode.js`,
+  `plugin/claude-code.js`) na wspólnym rdzeniu
+  `plugin/smalltask-core.js`; nowy agent = cienki adapter na tym samym
+  rdzeniu.
+- 🧪 **Uniwersalna rezerwa PS1** — `scripts/new-smalltask.ps1 <slug>`
+  robi to samo potęgowo dla dowolnego agenta bez podłączonego hooka.
 - 🛑 **W projekcie = brak działania** — gdy cwd jest w prawdziwym projekcie (`Y:\SDProject\<Project>\`), skill odmawia tworzenia cokolwiek i każe pracować w tym projekcie.
 - 📋 **Indeksowane** — każde zadanie dopisuje wiersz do `<rootDir>\<indexFile>` (domyślnie `Y:\SDProject\Other\README.md`): `slug | created | status | cwd`.
 
@@ -57,7 +62,10 @@ albo skopiuj/utwórz symlink repo do `.mimocode/skills/` Twojego projektu.
 
 **Dlaczego tylko poza projektem?** Praca projektowa należy do jej repo (historia, `.git`, narzędzia). Skill zapobiega rozrzucaniu plików przez sesje poza projektem w profilu i obcych projektach.
 
-**Hook się nie odpalił.** MiMoCode 0.1.x ma tylko hooki plugin (hooki plików od 0.38.9+). Wywołaj `/small-task-workspace` ręcznie lub uruchom `scripts\new-smalltask.ps1 <slug>`.
+**Hook się nie odpalił.** Dostępne są uniwersalne adaptery dla
+MiMoCode/OpenCode/Claude Code oraz uniwersalna rezerwa PS1 dla
+pozostałych. Wywołaj `/small-task-workspace` ręcznie lub uruchom
+`scripts\new-smalltask.ps1 <slug>`.
 
 **Czy idempotentny?** Tak. Ponowne uruchomienie dla istniejącego sluga odświeża tylko wiersz indeksu; przy kolizji dołączany jest sufiks daty, bez nadpisania.
 

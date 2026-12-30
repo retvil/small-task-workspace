@@ -13,8 +13,8 @@
 
 - ⚡ **タスクごとに1つの予測可能なフォルダ** — プロジェクト外の各セッションは、`PLAN.md`・`PROGRESS.md`・`.skills/`・`.tmp/`・`artifacts/` 入りの `<rootDir>\<slug>\` を受け取ります。
 - 🎯 **完全設定可能** — 単一の `smalltask.config.jsonc` がルート、slug ルール、テンプレート、インデックス、トリガーを制御。別マシンへの移動はこのファイルの編集のみで、コードは変更不要。
-- 🔍 **自動トリガー** — MiMoCode プラグインフック（`plugin/smalltask-workspace.js`）が `session.userQuery.pre` で発火し、プロジェクト外の cwd を検出し、workspace を作成してエージェントにコンテキスト行を渡します。
-- 🧪 **Windows フォールバック** — フックが未接続（古い MiMoCode）でも `scripts/new-smalltask.ps1 <slug>` が同作業を冪等的に行います。
+- 🔍 **自動トリガー** — 共通コア `plugin/smalltask-core.js` + 薄いエージェント別アダプタ（`plugin/mimo.js` / `plugin/opencode.js` / `plugin/claude-code.js`）で MiMoCode / OpenCode / Claude Code にまたがって動作。MiMoCode は `session.userQuery.pre` で発火し、プロジェクト外の cwd を検出し、workspace を作成してエージェントにコンテキスト行を渡します。フックが未接続のエージェントでも `scripts/new-smalltask.ps1 <slug>` が汎用 PS1 フォールバックとして冪等的に同作業を行います（新規エージェント = 共通コアへの薄いアダプタ 1 つ）。
+- 🧪 **Windows フォールバック** — フックが未接続（古い MiMoCode 等）でも `scripts/new-smalltask.ps1 <slug>` が同作業を冪等的に行います。フック未接続の全エージェントで汎用フォールバックとして機能します。
 - 🛑 **プロジェクト内は no-op** — cwd が実プロジェクト（`Y:\SDProject\<Project>\`）内にある場合、スキルは何も作成せず、そのプロジェクトで作業するよう指示します。
 - 📋 **インデックス** — 各タスクが `<rootDir>\<indexFile>`（既定 `Y:\SDProject\Other\README.md`）に `slug | created | status | cwd` の行を追加します。
 
@@ -57,7 +57,7 @@ npx skills add retvil/small-task-workspace --skill small-task-workspace
 
 **なぜプロジェクト外のみ？** プロジェクト作業はそのリポジトリ（履歴、`.git`、ツール）の中で行うべき。このスキルはプロジェクト外セッションがファイルをプロファイルや他プロジェクトに散らばらせるのを防ぎます。
 
-**フックが発火しない。** MiMoCode 0.1.x はプラグインフックのみ提供（ファイルフックは 0.38.9 以降）。`/small-task-workspace` を手動呼び出しするか `scripts\new-smalltask.ps1 <slug>` を実行してください。
+**フックが発火しない。** MiMoCode 0.1.x はプラグインフックのみ提供（ファイルフックは 0.38.9 以降）。`/small-task-workspace` を手動呼び出しするか、全エージェントで汎用 `scripts\new-smalltask.ps1 <slug>` を実行してください。新しいエージェントを接続するには、共通コア（`plugin/smalltask-core.js`）に対する薄いアダプタ 1 つを書くだけです。
 
 **冪等？** はい。既存 slug の再実行はインデックス行のみを更新。衝突時は日付サフィックスを付加し上書きしません。
 

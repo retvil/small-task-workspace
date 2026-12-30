@@ -13,8 +13,16 @@ Ajan yeteneği, her **proje dışı / geçici** MiMoCode oturumuna yapılandır�
 
 - ⚡ **Görev başına tek öngörülebilir klasör** — her proje dışı oturum, hazır `PLAN.md`, `PROGRESS.md`, `.skills/`, `.tmp/`, `artifacts/` içeren `<rootDir>\<slug>\` alır.
 - 🎯 **Tamamen yapılandırılabilir** — tek bir `smalltask.config.jsonc` kök, slug kuralları, şablonlar, dizin ve tetikleyicileri yönetir. Başka bir makineye taşıma = bu dosyayı düzenleme, kod değişikliği yok.
-- 🔍 **Otomatik tetikleme** — MiMoCode eklenti kancası (`plugin/smalltask-workspace.js`) `session.userQuery.pre` üzerinde ateşlenir, proje dışı cwd'yi algılar, çalışma alanını oluşturur ve ajana bir bağlam satırı verir.
-- 🧪 **Windows geri düşümü** — kanca bağlı değilse (eski MiMoCode) `scripts/new-smalltask.ps1 <slug>` aynı işi kararlı biçimde yapar.
+- 🌐 **Tüm ajanslar için evrensel** — tek bir paylaşılan, ajandan bağımsız
+  çekirdek `plugin/smalltask-core.js` ve ince ajan başına uyarlayıcılar:
+  `mimo.js` (MiMoCode), `opencode.js` (OpenCode 2.x),
+  `claude-code.js` (Claude Code `UserPromptSubmit` kancası). Yeni ajan =
+  aynı çekirdeğe karşı tek ince uyarlayıcı — mantık kopyalanmaz.
+- 🔍 **Otomatik tetikleme** — her ajanın yerel olayı, cwd proje dışında
+  olduğunda çalışma alanını otomatik oluşturur (oturum başına
+  dedup'lu).
+- 🧪 **Herhangi bir ajan için PS1 geri düşümü** — `scripts/new-smalltask.ps1 <slug>`
+  kanca bağlı değilse aynı işi kararlı biçimde yapar.
 - 🛑 **Proje içi = etki yok** — cwd gerçek bir projenin içindeyse (`Y:\SDProject\<Project>\`), yetenek hiçbir şey oluşturmayı reddeder ve orada çalışmanızı söyler.
 - 📋 **Dizinlenmiş** — her görev `<rootDir>\<indexFile>`'e (varsayılan `Y:\SDProject\Other\README.md`) `slug | created | status | cwd` satırı ekler.
 
@@ -47,17 +55,46 @@ Ajant: yapılandırmayı okur, görev metninden kebab-case bir slug türetir, kl
 
 ## 🚀 Kurulum
 
+**MiMoCode (yerel, önerilir):**
+
 ```
 npx skills add retvil/small-task-workspace --skill small-task-workspace
 ```
 
-ya da repoyu projenizin `.mimocode/skills/` içine kopyalayın/symmetrik bağlantı yapın.
+ya da repoyu projenizin `.mimocode/skills/` içine kopyalayın/symlink yapın.
+Yetenek `/small-task-workspace` verir; MiMoCode uyarlayıcısı
+(`plugin/smalltask-workspace.js` → `mimo.js`) onu otomatik tetikler.
+
+**OpenCode:** yapılandırmayı eklenti dizinine yönlendirin:
+
+```jsonc
+// ~/.config/opencode/opencode.jsonc
+{ "plugins": [ { "package": "<path-to-this-skill>/plugin" } ] }
+```
+
+**Claude Code:** `UserPromptSubmit` kancasını kaydedin:
+
+```jsonc
+// ~/.claude/settings.json (veya .claude-plugin/plugin.json)
+{ "hooks": { "UserPromptSubmit": [ { "hooks": [
+  { "type": "command", "command": "node <path-to-this-skill>/plugin/claude-code.js", "timeout": 30 }
+] } ] } }
+```
+
+**Herhangi bir ajan / kanca yoksa:** `powershell scripts\new-smalltask.ps1 <slug>`.
 
 ## ❓ SSS
 
 **Neden yalnızca proje dışı?** Proje çalışması kendi deposunda (geçmiş, `.git`, araçlar) olmalıdır. Yetenek, proje dışı oturumların dosyaları profil ve yabancı projelere saçmasını engeller.
 
-**Kanca tetiklenmedi.** MiMoCode 0.1.x yalnızca eklenti kanaları sunar (dosya kanalları 0.38.9+ ile). `/small-task-workspace`'i elle çağırın veya `scripts\new-smalltask.ps1 <slug>` çalıştırın.
+**Kanca tetiklenmedi.** Ajanınız için doğru uyarlayıcının bağlı olduğundan
+emin olun (bkz. **Kurulum**). Değilse `/small-task-workspace`'i elle
+çağırın veya `scripts\new-smalltask.ps1 <slug>` çalıştırın.
+
+**Yeni bir ajan (Cursor, Cline, …) için destek nasıl eklenir?** `plugin/`
+içinde o ajanın yerel kancası/olayını `smalltask-core.js`
+(`run(text, cwd, cfg)`) üzerine haritalayan tek ince bir uyarlayıcı
+yazın. Çekirdek veya yapılandırma değişikliği gerekmez.
 
 **Kararlı mı?** Evet. Mevcut bir slug için tekrar çalıştırmak yalnızca dizin satırını tazeler; çakışmada tarih eklenir, üzerine yazılmaz.
 

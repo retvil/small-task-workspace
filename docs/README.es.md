@@ -13,8 +13,14 @@ Un skill de agente que otorga a cada sesión **fuera de proyecto / ad-hoc** de M
 
 - ⚡ **Una carpeta predecible por tarea** — cada sesión fuera de proyecto recibe `<rootDir>\<slug>\` con `PLAN.md`, `PROGRESS.md`, `.skills/`, `.tmp/`, `artifacts/` listos.
 - 🎯 **Totalmente configurable** — un solo `smalltask.config.jsonc` controla raíz, reglas de slug, plantillas, índice y disparadores. Mover a otra máquina = editar ese archivo, sin cambiar código.
-- 🔍 **Disparador automático** — un hook de plugin MiMoCode (`plugin/smalltask-workspace.js`) se dispara en `session.userQuery.pre`, detecta el cwd fuera de proyecto, crea el workspace y emite una línea de contexto al agente.
-- 🧪 **Replanteo Windows** — `scripts/new-smalltask.ps1 <slug>` hace lo mismo de forma idempotente cuando el hook no está conectado (MiMoCode antiguos).
+- 🔍 **Disparador automático** — adaptadores universales para MiMoCode,
+  OpenCode y Claude Code (`plugin/mimo.js`, `plugin/opencode.js`,
+  `plugin/claude-code.js`) sobre el núcleo compartido
+  `plugin/smalltask-core.js`; un agente nuevo = un adaptador fino sobre
+  el mismo núcleo.
+- 🧪 **Replanteo PS1 universal** — `scripts/new-smalltask.ps1 <slug>`
+  hace lo mismo de forma idempotente para cualquier agente sin hook
+  conectado.
 - 🛑 **Dentro de proyecto = sin efecto** — si el cwd está dentro de un proyecto real (`Y:\SDProject\<Project>\`), el skill se niega a crear nada y dice trabajar en ese proyecto.
 - 📋 **Indexado** — cada tarea añade una fila a `<rootDir>\<indexFile>` (por defecto `Y:\SDProject\Other\README.md`): `slug | created | status | cwd`.
 
@@ -57,7 +63,10 @@ o copia/crea un symlink del repo en `.mimocode/skills/` de tu proyecto.
 
 **¿Por qué solo fuera de proyecto?** El trabajo de proyecto vive en su repo (historial, `.git`, herramientas). El skill evita que las sesiones fuera de proyecto dispersen archivos en el perfil y en proyectos ajenos.
 
-**El hook no se disparó.** MiMoCode 0.1.x solo ofrece hooks de plugin (hooks de archivo desde 0.38.9+). Llama `/small-task-workspace` manualmente o ejecuta `scripts\new-smalltask.ps1 <slug>`.
+**El hook no se disparó.** Hay adaptadores universales para
+MiMoCode/OpenCode/Claude Code y un replanteo PS1 universal para los
+demás. Llama `/small-task-workspace` manualmente o ejecuta
+`scripts\new-smalltask.ps1 <slug>`.
 
 **¿Es idempotente?** Sí. Volver a ejecutar para un slug existente solo refresca la fila del índice; en colisión se añade el sufijo de fecha, sin sobrescribir.
 

@@ -7,6 +7,39 @@
 
 变更日志以英文为主要语言。翻译位于 `docs/CHANGELOG.<lang>.md`（每种语言一个文件）。
 
+## [0.2.0] - 2026-12-30
+
+### 变更
+- **通用、代理无关设计。** 任务隔离逻辑现集中于单一共享核心
+  `plugin/smalltask-core.js`（配置读取、项目外检测、slug、workspace 创建）。
+  各代理的适配器是薄而独立的一层：
+  - `plugin/mimo.js` — MiMoCode `@mimo-ai/plugin@0.1.6`
+    （`session.userQuery.pre`），经 `plugin/smalltask-workspace.js` 再导出。
+  - `plugin/opencode.js` — OpenCode 2.x `@opencode/plugin`
+    （`ctx.session.hook("prompt")` + `ctx.location.directory`）。
+  - `plugin/claude-code.js` — Claude Code `UserPromptSubmit` 钩子（stdin JSON，
+    将 workspace 上下文行作为附加上下文输出）。
+- **修复了一个真实回归：** 最初的 CommonJS 插件草案
+  （`module.exports = {id, server}` + `process.stdout.write()`）与任何宿主
+  SDK 都不匹配，破坏了新的 MiMoCode 会话启动。所有适配器已按各宿主的真实
+  模块接口重写；MiMoCode 会话再次干净启动（已通过 `mimo run` 验证）。
+- 文档（12 种语言）从「仅 MiMoCode」更新为「MiMoCode / OpenCode /
+  Claude Code + 任意代理（经 PS1 回退）」；README 增加了按代理的安装接线
+  与「如何添加新代理」FAQ。
+
+### 新增
+- SKILL.md + README 中按代理的接线说明（MiMoCode、OpenCode `plugins[]`、
+  Claude Code `UserPromptSubmit` 钩子、通用 PS1 回退）。
+
+### 备注
+- 通用 PS1 回退（`scripts/new-smalltask.ps1 <slug>`）未变，仍是无钩子代理
+  的可移植路径。
+- Windows ESM 盘符修复：`smalltask-core.js` 现会规范化
+  `new URL(import.meta.url).pathname`（`/Y:/…` → `Y:\…`），使 Windows 上的
+  Node 解析到真实技能根目录。
+
+[0.2.0]: https://github.com/retvil/small-task-workspace/releases/tag/v0.2.0
+
 ## [0.1.0] - 2026-12-30
 
 ### 新增

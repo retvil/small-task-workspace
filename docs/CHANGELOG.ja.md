@@ -8,6 +8,43 @@
 変更履歴は英語を主言語として管理されます。翻訳は
 `docs/CHANGELOG.<lang>.md`（言語ごとに 1 ファイル）にあります。
 
+## [0.2.0] - 2026-12-30
+
+### 変更
+- **エージェント非依存のユニバーサル設計。** タスク分離ロジックはすべて
+  共通コア `plugin/smalltask-core.js`（設定読み込み、プロジェクト外検出、
+  slug、workspace 作成）に集約。エージェント別のアダプタは薄い独立層：
+  - `plugin/mimo.js` — MiMoCode `@mimo-ai/plugin@0.1.6`
+    （`session.userQuery.pre`）、`plugin/smalltask-workspace.js`
+    を経て再エクスポート。
+  - `plugin/opencode.js` — OpenCode 2.x `@opencode/plugin`
+    （`ctx.session.hook("prompt")` + `ctx.location.directory`）。
+  - `plugin/claude-code.js` — Claude Code の `UserPromptSubmit` フック
+    （stdin JSON、workspace コンテキスト行を追加コンテキストとして出力）。
+- **実際の回帰を修正：** 最初の CommonJS プラグイン草案
+  （`module.exports = {id, server}` + `process.stdout.write()`）は
+  どのホスト SDK とも適合せず、新しい MiMoCode セッションの起動を壊していた。
+  全アダプタは各ホストの実モジュール表準に合わせて書き直し、
+  MiMoCode セッションはクリーンに起動するようになった（`mimo run` で検証済み）。
+- ドキュメント（12 言語）を「MiMoCode のみ」から「MiMoCode / OpenCode /
+  Claude Code + 任意のエージェント（PS1 フォールバック）」に更新。
+  README にエージェント別のインストール手順と「新しいエージェントの追加方法」
+  FAQ を追加。
+
+### 追加
+- SKILL.md + README へのエージェント別接続手順（MiMoCode、OpenCode
+  `plugins[]`、Claude Code `UserPromptSubmit` フック、ユニバーサル PS1
+  フォールバック）。
+
+### 備考
+- ユニバーサル PS1 フォールバック（`scripts/new-smalltask.ps1 <slug>`）は
+  変更なし。フック未接続のエージェント向けの可搬パスとして継続。
+- Windows ESM ドライブ文字列修正：`smalltask-core.js` が
+  `new URL(import.meta.url).pathname`（`/Y:/…` → `Y:\…`）を正規化し、
+  Windows の Node が実際のスキルルートを解決するよう対応。
+
+[0.2.0]: https://github.com/retvil/small-task-workspace/releases/tag/v0.2.0
+
 ## [0.1.0] - 2026-12-30
 
 ### 追加

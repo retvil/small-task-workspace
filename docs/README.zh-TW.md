@@ -13,8 +13,8 @@
 
 - ⚡ **每個任務一個可預測的資料夾** — 每個專案外工作階段都會取得 `<rootDir>\<slug>\`，內含現成的 `PLAN.md`、`PROGRESS.md`、`.skills/`、`.tmp/`、`artifacts/`。
 - 🎯 **完全可設定** — 一個 `smalltask.config.jsonc` 控制根目錄、slug 規則、範本、索引與觸發器。遷移到另一部機器 = 編輯該檔案，無需改動程式碼。
-- 🔍 **自動觸發** — MiMoCode 外掛鉤子（`plugin/small-task-workspace.js`）在 `session.userQuery.pre` 上觸發，偵測專案外的 cwd，建立工作區並向代理提供一行上下文。
-- 🧪 **Windows 後備** — 當鉤子未接上（舊版 MiMoCode）時，`scripts/new-smalltask.ps1 <slug>` 以冪等方式完成相同作業。
+- 🔍 **自動觸發** — 共享核心 `plugin/smalltask-core.js` + 薄代理適配器（`plugin/mimo.js` / `plugin/opencode.js` / `plugin/claude-code.js`），通用覆蓋 MiMoCode / OpenCode / Claude Code。MiMoCode 在 `session.userQuery.pre` 上觸發，偵測專案外的 cwd，建立工作區並向代理提供一行上下文。未接鉤子的代理可用 `scripts/new-smalltask.ps1 <slug>` 作為通用 PS1 後備以冪等方式完成（新代理 = 對共享核心寫一個薄適配器）。
+- 🧪 **Windows 後備** — 當鉤子未接上（舊版 MiMoCode 等）時，`scripts/new-smalltask.ps1 <slug>` 以冪等方式完成相同作業。對所有未接鉤子的代理均為通用後備。
 - 🛑 **專案內 = 無操作** — 若 cwd 在真實專案內（`Y:\SDProject\<Project>\`），技能拒絕建立任何東西並提示在該專案內工作。
 - 📋 **已索引** — 每個任務向 `<rootDir>\<indexFile>`（預設 `Y:\SDProject\Other\README.md`）追加一行：`slug | created | status | cwd`。
 
@@ -57,7 +57,7 @@ npx skills add retvil/small-task-workspace --skill small-task-workspace
 
 **為什麼只用於專案外？** 專案工作屬於它的 repo（歷史、`.git`、工具）。該技能防止專案外工作階段把檔案散落在使用者設定檔與無關專案中。
 
-**鉤子沒有觸發。** MiMoCode 0.1.x 只提供外掛鉤子（檔案鉤子自 0.38.9 起）。手動呼叫 `/small-task-workspace` 或執行 `scripts\new-smalltask.ps1 <slug>`。
+**鉤子沒有觸發。** MiMoCode 0.1.x 只提供外掛鉤子（檔案鉤子自 0.38.9 起）。手動呼叫 `/small-task-workspace`，或執行對所有代理通用的 `scripts\new-smalltask.ps1 <slug>`。要接上新的代理，只需針對共享核心（`plugin/smalltask-core.js`）寫一個薄適配器。
 
 **冪等嗎？** 是。對既有 slug 重新執行只會刷新索引列；衝突時附加日期後綴，不會覆寫。
 

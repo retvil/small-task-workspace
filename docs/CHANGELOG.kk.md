@@ -8,6 +8,45 @@
 Өзгерістер журналы негізгі тіл ретінде ағылшынша жүргізіледі. Аудармалар
 `docs/CHANGELOG.<lang>.md` астында орналасқан (тілге бір файл).
 
+## [0.2.0] - 2026-12-30
+
+### Өзгертілді
+- **Универсалды, агентке тәуелсіз жоба.** Тапсырма оқшаулау логикасы енді
+  бір ортақ ядро `plugin/smalltask-core.js`-да жатыр
+  (конфиг оқу, off-project анықтау, slug, workspace құру). Әр агентке
+  арналған адаптерлер жұқа және оқшауланған:
+  - `plugin/mimo.js` — MiMoCode `@mimo-ai/plugin@0.1.6`
+    (`session.userQuery.pre`), `plugin/smalltask-workspace.js`
+    арқылы қайта экспортталған.
+  - `plugin/opencode.js` — OpenCode 2.x `@opencode/plugin`
+    (`ctx.session.hook("prompt")` + `ctx.location.directory`).
+  - `plugin/claude-code.js` — Claude Code `UserPromptSubmit` хукі
+    (stdin JSON, workspace контекст жолын қосымша контекст ретінде береді).
+- **Шын регресс дұсталды:** бастапқы CommonJS плагин жобасы
+  (`module.exports = {id, server}` + `process.stdout.write()`) ешқандай
+  host SDK-ға сәйкес келмей, жаңа MiMoCode сессияларының іске қосуын
+  бұзған. Барлық адаптерлер әр host-тың нақты модуль бетіне қайта жазылды;
+  MiMoCode сессиялары таза іске қосылды (`mimo run` арқылы расталды).
+- Құжаттамалар (12 тіл) «тек MiMoCode»-ден «MiMoCode / OpenCode /
+  Claude Code + кез келген агент PS1 fallback арқылы» жаңартылды;
+  README-ге әр агентке орнатуды (wiring) және «жаңа агент қосуды» FAQ
+  қосылды.
+
+### Қосылды
+- SKILL.md + README-де агент бойынша орнату нұсқаулары (MiMoCode,
+  OpenCode `plugins[]`, Claude Code `UserPromptSubmit` хукі,
+  универсалды PS1 fallback).
+
+### Ескертулер
+- Универсалды PS1 fallback (`scripts/new-smalltask.ps1 <slug>`)
+  өзгеріссіз қалды — хукі қосылмаған кез келген агент үшін
+  портативті жол ретінде қала береді.
+- Windows ESM диск әріптерін дұлату: `smalltask-core.js` енді
+  `new URL(import.meta.url).pathname`-ді нормализациялайды
+  (`/Y:/…` → `Y:\…`), Windows-тағы Node шын скил түбін табуы үшін.
+
+[0.2.0]: https://github.com/retvil/small-task-workspace/releases/tag/v0.2.0
+
 ## [0.1.0] - 2026-12-30
 
 ### Қосылды

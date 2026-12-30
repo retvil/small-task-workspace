@@ -13,8 +13,13 @@ Ein Agent-Skill, der jeder **off-project / ad-hoc** MiMoCode-Session einen eigen
 
 - ⚡ **Ein vorhersagbarer Ordner pro Aufgabe** — jede off-Project-Session bekommt `<rootDir>\<slug>\` mit fertigen `PLAN.md`, `PROGRESS.md`, `.skills/`, `.tmp/`, `artifacts/`.
 - 🎯 **Voll konfigurierbar** — eine `smalltask.config.jsonc` steuert Wurzel, Slug-Regeln, Vorlagen, Index und Trigger. Umzug auf eine andere Maschine = Bearbeiten dieser Datei, kein Code.
-- 🔍 **Auto-Trigger** — ein MiMoCode-Plugin-Hook (`plugin/smalltask-workspace.js`) feuert auf `session.userQuery.pre`, erkennt off-Project-cwd, legt den Workspace an und gibt der Agentin eine Kontextzeile aus.
-- 🧪 **Windows-Fallback** — `scripts/new-smalltask.ps1 <slug>` tut dasselbe idempotent, wenn der Hook nicht angeschlossen ist (ältere MiMoCode).
+- 🔍 **Auto-Trigger** — universelle Adapter für MiMoCode, OpenCode und
+  Claude Code (`plugin/mimo.js`, `plugin/opencode.js`,
+  `plugin/claude-code.js`) auf dem geteilten Kern
+  `plugin/smalltask-core.js`; ein neuer Agent = ein dünner Adapter gegen
+  denselben Kern.
+- 🧪 **PS1-Universalfallback** — `scripts/new-smalltask.ps1 <slug>` tut
+  dasselbe idempotent für jeden Agent ohne angeschlossenem Hook.
 - 🛑 **On-Project = no-op** — ist das cwd in einem echten Projekt (`Y:\SDProject\<Project>\`), verweigert der Skill jede Anlage und sagt, dort zu arbeiten.
 - 📋 **Indexiert** — jede Aufgabe hängt eine Zeile an `<rootDir>\<indexFile>` (Standard `Y:\SDProject\Other\README.md`): `slug | created | status | cwd`.
 
@@ -57,7 +62,10 @@ oder das Repo nach `.mimocode/skills/` kopieren/symlinken.
 
 **Warum nur off-project?** Projektarbeit gehört in ihr Repo (Historie, `.git`, Tooling). Der Skill stoppt off-Project-Sessions daran, Dateien im Profil und fremden Projekten zu verstreuen.
 
-**Hook ist nicht gefeuert.** MiMoCode 0.1.x bietet nur Plugin-Hooks (File-Hooks ab 0.38.9+). Rufe `/small-task-workspace` manuell auf oder führe `scripts\new-smalltask.ps1 <slug>` aus.
+**Hook ist nicht gefeuert.** Universelle Adapter existieren für
+MiMoCode/OpenCode/Claude Code und ein PS1-Universalfallback für alle
+anderen. Rufe `/small-task-workspace` manuell auf oder führe
+`scripts\new-smalltask.ps1 <slug>` aus.
 
 **Idempotent?** Ja. Neustart für bestehenden Slug aktualisiert nur die Indexzeile; bei Kollision wird das Datumsuffix angehängt, nicht überschrieben.
 

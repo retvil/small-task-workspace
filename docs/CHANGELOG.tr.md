@@ -9,6 +9,47 @@ kurallarına uyar.
 Değişiklik günlüğü ana dil olarak İngilizce'de tutulur. Çeviriler
 `docs/CHANGELOG.<lang>.md` altında bulunur (dil başına bir dosya).
 
+## [0.2.0] - 2026-12-30
+
+### Değiştirildi
+- **Evrensel, ajandan bağımsız tasarım.** Görev yalıtımı mantığı artık
+  tek bir paylaşılan çekirdekte (`plugin/smalltask-core.js`: yapılandırma
+  okuma, proje dışı algılama, slug, çalışma alanı oluşturma).
+  Ajent başına uyarlayıcılar ince ve izole:
+  - `plugin/mimo.js` — MiMoCode `@mimo-ai/plugin@0.1.6`
+    (`session.userQuery.pre`), `plugin/smalltask-workspace.js`
+    üzerinden yeniden dışa aktarılır.
+  - `plugin/opencode.js` — OpenCode 2.x `@opencode/plugin`
+    (`ctx.session.hook("prompt")` + `ctx.location.directory`).
+  - `plugin/claude-code.js` — Claude Code `UserPromptSubmit` kancası
+    (stdin JSON, çalışma alanı bağlam satırını ek bağlam olarak yazar).
+- **Gerçek bir gerileme düzeltildi:** orijinal CommonJS eklenti taslağı
+  (`module.exports = {id, server}` + `process.stdout.write()`) hiçbir
+  host SDK ile eşleşmiyordu ve yeni MiMoCode oturum başlatmalarını
+  bozuyordu. Tüm uyarlayıcılar artık hostlarının gerçek modül yüzlerine
+  göre yeniden yazıldı; MiMoCode oturumları yine temiz başlıyor
+  (`mimo run` ile doğrulandı).
+- Dokümantasyon (12 dil) "yalnızca MiMoCode"tan "MiMoCode / OpenCode /
+  Claude Code + PS1 geri düşümüyle herhangi bir ajan"a güncellendi;
+  README'ye ajan başına kurulum talimatları ve "yeni ajan nasıl
+  eklenir" SSS'si eklendi.
+
+### Eklendi
+- SKILL.md + README içinde ajan başına bağlantı talimatları (MiMoCode,
+  OpenCode `plugins[]`, Claude Code `UserPromptSubmit` kancası,
+  evrensel PS1 geri düşümü).
+
+### Notlar
+- Evrensel PS1 geri düşümü (`scripts/new-smalltask.ps1 <slug>`)
+  değişmedi; bağlı kancası olmayan herhangi bir ajan için
+  taşınabilir yol olarak kalmaya devam ediyor.
+- Windows ESM sürücü harfi düzeltmesi: `smalltask-core.js` artık
+  `new URL(import.meta.url).pathname`'i normalleştiriyor
+  (`/Y:/…` → `Y:\…`), böylece Windows'ta Node gerçek skill
+  kökünü çözüyor.
+
+[0.2.0]: https://github.com/retvil/small-task-workspace/releases/tag/v0.2.0
+
 ## [0.1.0] - 2026-12-30
 
 ### Eklendi
