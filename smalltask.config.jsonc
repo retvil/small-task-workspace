@@ -1,6 +1,11 @@
 {
   // single source of truth — the skill code has no hardcoded paths;
   // change these to move the skill to another environment.
+  //
+  // If "offProjectRoots" is an empty array, EVERY cwd is treated as
+  // off-project and the skill always creates a workspace. The typical
+  // per-machine setup lists your real project root(s) so that on-project
+  // sessions are a no-op.
   "rootDir": "Y:\\SDProject\\Other",
   "slugStyle": "kebab-case",
   "slugMaxWords": 5,

@@ -13,6 +13,25 @@ the universal PS1 fallback). One shared core + thin per-agent adapters.
 [![Skill](https://img.shields.io/badge/skill-small-task-workspace-blue)](SKILL.md)
 [![Clients](https://img.shields.io/badge/agents-MiMoCode%20%7C%20OpenCode%20%7C%20Claude%20Code%20%7C%20any-purple)](SKILL.md)
 
+## About
+
+`small-task-workspace` stops ad-hoc / off-project coding sessions from
+scattering files into `AppData`, `C:\Users\*`, or unrelated project roots.
+Every such session gets its own `<rootDir>\<slug>\` with `PLAN.md`,
+`PROGRESS.md`, templates, and an index row — and nothing else leaks.
+
+- **Universal core, thin adapters.** One agent-agnostic
+  `plugin/smalltask-core.js`; add a new coding agent by writing one thin
+  adapter against the same core. No logic duplication.
+- **Works with:** MiMoCode, OpenCode 2.x, Claude Code, and any agent via the
+  idempotent Windows PS1 fallback (`scripts\new-smalltask.ps1 <slug>`).
+- **One config file to move it.** All machine-specific paths live in
+  `smalltask.config.jsonc` (`rootDir`, `offProjectRoots`). Edit that file to
+  relocate the skill to another machine — no code changes.
+- **On-project is a no-op.** If the cwd is inside a real project, the skill
+  declines to create anything and tells you to work in that project.
+- **MIT licensed.** Free to use, fork, and adapt.
+
 **🇬🇧 English** | [🇷🇺 Русский](docs/README.ru.md) | [🇺🇦 Українська](docs/README.uk.md) | [🇰🇿 Қазақша](docs/README.kk.md) | [🇩🇪 Deutsch](docs/README.de.md) | [🇫🇷 Français](docs/README.fr.md) | [🇪🇸 Español](docs/README.es.md) | [🇯🇵 日本語](docs/README.ja.md) | [🇵🇱 Polski](docs/README.pl.md) | [🇹🇷 Türkçe](docs/README.tr.md) | [🇨🇳 中文](docs/README.zh.md) | [🇹🇼 繁體中文](docs/README.zh-TW.md)
 
 ## ✨ What it does

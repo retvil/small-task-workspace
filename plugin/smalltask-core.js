@@ -39,16 +39,26 @@ function skillRoot() {
 const CONFIG_NAME = 'smalltask.config.jsonc';
 
 // Defaults mirror smalltask.config.jsonc. If the config is missing or corrupt,
-// the core still works with sane values instead of throwing.
+// the core still works with sane, portable values instead of throwing.
+//
+// Portability note: rootDir resolves to <home>/.small-task-workspace and
+// offProjectRoots defaults to [] — meaning EVERY cwd is treated as
+// off-project, so the workspace is always created. On a specific machine you
+// normally set offProjectRoots (e.g. ["Y:\\SDProject"]) in the config so that
+// on-project cwds are a no-op. The config file, when present, overrides ALL
+// of these defaults.
+import { homedir } from 'node:os';
+import { join as _join } from 'node:path';
+
 const DEFAULTS = {
-  rootDir: 'Y:\\SDProject\\Other',
+  rootDir: _join(homedir(), '.small-task-workspace'),
   slugStyle: 'kebab-case',
   slugMaxWords: 5,
   slugMaxLen: 30,
   collisionSuffix: 'YYYYMMDD',
   templateDir: 'assets/templates',
   indexFile: 'README.md',
-  offProjectRoots: ['Y:\\SDProject'],
+  offProjectRoots: [],
   memoryRule: 'auto',
   autoHook: true,
 };
