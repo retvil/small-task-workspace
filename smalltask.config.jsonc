@@ -6,7 +6,7 @@
   // off-project and the skill always creates a workspace. The typical
   // per-machine setup lists your real project root(s) so that on-project
   // sessions are a no-op.
-  "rootDir": "<HOME>/.small-task-workspace",
+  "rootDir": "~/.small-task-workspace",
   "slugStyle": "kebab-case",
   "slugMaxWords": 5,
   "slugMaxLen": 30,

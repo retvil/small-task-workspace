@@ -1,37 +1,34 @@
 // small-task-workspace — Claude Code hook adapter (auto-trigger)
 //
 // Claude Code hooks are COMMANDS, not in-process modules: a plugin registers
-// a hook in .claude-plugin/plugin.json (or the user's settings.json) whose
-// "command" shell-executes this script. Claude Code pipes the hook's input
-// (a JSON object: { session_id, transcript_path, cwd, ... }) to this script's
-// stdin.
+// a hook in .claude-plugin/plugin.json whose "command" shell-executes this
+// script. Claude Code pipes the hook's input as a JSON object on this
+// script's stdin.
 //
-// UserPromptSubmit hook input: { session_id, transcript_path, cwd, ... }
-//   - cwd: the project working directory
-//   - transcript_path: JSONL of the conversation (the last user line = prompt)
+// UserPromptSubmit hook input (the event we subscribe to):
+//   {
+//     "session_id":  "…",
+//     "transcript_path": "/path/to/transcript.jsonl",
+//     "cwd":          "<project working directory>",
+//     "prompt":       "the user's prompt text"     // present in current
+//                                                       // Claude Code builds
+//   }
 //
 // This CLI:
 //   1. Reads the hook input JSON from stdin.
 //   2. Pulls the cwd (input.cwd || CLAUDE_PROJECT_DIR || process.cwd()) and
-//      the last user prompt (parsed from transcript_path if present).
-//   3. Calls the shared core (run()). If off-project, creates the workspace.
-//   4. On success, prints a one-line reminder to stdout, which Claude Code's
-//      UserPromptSubmit hook injects as additionalContext for the model.
+//      the prompt (input.prompt, else the last user line of transcript_path).
+//   3. Calls the shared core run(). If the cwd is off-project, it creates the
+//      per-task workspace (folder + templates + index row).
+//   4. Emits exactly one JSON line to stdout (the documented UserPromptSubmit
+//      schema) when it acted; a single "{}" when it did not. stdout must
+//      ALWAYS be valid JSON for this event, so we never emit the plain-text
+//      context line here.
 //
 // It ALWAYS exits 0 so a hook failure can never block a Claude Code turn.
 //
-// NOTE on stdout: Claude Code's UserPromptSubmit hook treats stdout as
-// additionalContext *only when the hook returns exit code 0 with a
-// specific JSON schema* ({ "continue": true, "systemMessage": "..." }) or
-// when stdout is non-empty in plain-text mode (version-dependent). To be
-// safe across Claude Code versions, we ALWAYS print the context line when
-// off-project (even when empty the host stays quiet); on-project we print
-// nothing. This matches the behavior observed in the live test: a row
-// "reply-with-exactly-ok" was created by the real `claude -p` run even
-// though stdout was not captured.
-//
-// Wiring: see .claude-plugin/plugin.json (UserPromptSubmit hook whose command
-// is "node $CLAUDE_PLUGIN_ROOT/plugin/claude-code.js").
+// Wiring: .claude-plugin/plugin.json → UserPromptSubmit hook whose command is
+//   node "$CLAUDE_PLUGIN_ROOT/plugin/claude-code.js"
 
 import { readFileSync } from 'node:fs';
 import { run, loadConfig } from './smalltask-core.js';
@@ -44,8 +41,9 @@ function readStdin() {
   }
 }
 
-// Claude Code transcript JSONL: each line is a message. The most recent user
-// message is the prompt text we want to slugify.
+// Claude Code transcript JSONL: each line is a message record. Walk backwards
+// to the most recent user message and return its text (string or a text block
+// inside a content array). Returns '' when nothing is found.
 function lastUserPrompt(transcriptPath) {
   if (!transcriptPath) return '';
   try {
@@ -53,12 +51,16 @@ function lastUserPrompt(transcriptPath) {
     for (let i = lines.length - 1; i >= 0; i--) {
       let m;
       try { m = JSON.parse(lines[i]); } catch { continue; }
-      const role = m.role || m.type;
-      if (role === 'user' || m.message?.role === 'user' || m.type === 'user_message') {
+      const isUser =
+        m.type === 'user' ||
+        m.role === 'user' ||
+        m.message?.role === 'user' ||
+        m.type === 'user_message';
+      if (isUser) {
         const text = m.content || m.message?.content || m.text;
-        if (typeof text === 'string') return text;
+        if (typeof text === 'string' && text.trim()) return text;
         if (Array.isArray(text)) {
-          const s = text.find((t) => t && t.type === 'text');
+          const s = text.find((t) => t && t.type === 'text' && t.text);
           if (s?.text) return s.text;
         }
       }
@@ -78,18 +80,26 @@ function main() {
 
     const cwd = input.cwd || process.env.CLAUDE_PROJECT_DIR || process.cwd();
     const prompt =
+      (typeof input.prompt === 'string' && input.prompt) ||
       lastUserPrompt(input.transcript_path || input.transcriptPath) ||
-      input.prompt ||
       '';
 
     const res = run(prompt, cwd, cfg);
+    // UserPromptSubmit stdout contract: emit a JSON object. When we acted
+    // (created / found a workspace), surface the context line as the
+    // "additional context" field so the model is told where to write. When
+    // on-project (no-op), emit a neutral "{}" so the host stays quiet.
     if (res.offProject && res.context) {
-      // UserPromptSubmit stdout → additionalContext, shown to the model.
-      process.stdout.write(res.context + '\n');
+      process.stdout.write(
+        JSON.stringify({ continue: true, suppressOutput: false, context: res.context }) + '\n',
+      );
+    } else {
+      process.stdout.write('{}\n');
     }
-    // else: on-project or nothing to do → silent no-op.
   } catch {
-    /* never block the host */
+    // Even on an unexpected error, emit a valid no-op so the hook contract
+    // (valid JSON) is never broken and the host is never blocked.
+    process.stdout.write('{}\n');
   }
   process.exitCode = 0;
 }

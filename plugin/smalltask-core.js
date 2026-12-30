@@ -89,7 +89,23 @@ export function loadConfig() {
       /* skip unreadable files */
     }
   }
-  return { ...DEFAULTS, ...merged };
+  const cfg = { ...DEFAULTS, ...merged };
+  // Expand home-dir placeholders ("~" or "<HOME>") in path-bearing fields so
+  // the portable template works as-is on macOS/Linux AND on Windows.
+  cfg.rootDir = expandHome(cfg.rootDir);
+  if (Array.isArray(cfg.offProjectRoots)) {
+    cfg.offProjectRoots = cfg.offProjectRoots.map(expandHome);
+  }
+  return cfg;
+}
+
+/** Replace a leading "~/" or "<HOME>/" with the user's home directory. */
+function expandHome(p) {
+  if (typeof p !== 'string' || !p) return p;
+  if (p.startsWith('~')) return _join(homedir(), p.slice(1).replace(/^[/\\]/, ''));
+  const m = p.match(/^<HOME>[/\\]?/i);
+  if (m) return _join(homedir(), p.slice(m[0].length).replace(/^[/\\]/, ''));
+  return p;
 }
 
 const norm = (s) => (s || '').replace(/\\/g, '/').toLowerCase();
