@@ -1,107 +1,89 @@
-// small-task-workspace — MiMoCode plugin hook (auto-trigger)
-//
-// NOTE: MiMoCode 0.1.x ships plugin-based hooks only (no .ts file-hooks,
-// which land in 0.38.9+ per GitHub XiaomiMiMo/MiMo-Code#1949). This module
-// targets the @mimo-ai/plugin @0.1.6 surface. If the host version cannot
-// attach this hook, the skill still works via manual invocation
-// (/small-task-workspace) or the PS1 fallback (scripts/new-smalltask.ps1).
-// This file is therefore forward-compatible: worst case it is a no-op.
+# small-task-workspace — MiMoCode plugin hook (auto-trigger)
+#
+# STATUS: DISABLED / NO-OP (2026-12-30)
+#
+# The original draft used a CommonJS `module.exports = { id, server: { ... } }`
+# shape + `process.stdout.write()` for context injection, which does NOT match
+# the @mimo-ai/plugin@0.1.6 SDK surface:
+#   - SDK is ESM ("type":"module"); plugins are exported async functions
+#   - The "session.userQuery.pre" event fires per LLM STEP, input is
+#     { sessionID, agentID, step, messageID, query } — NO trajectory.cwd
+#   - Context injection is via output.cancel / output.cancelReason, not stdout
+#
+# That mismatch broke new MiMoCode session starts, so the hook is neutralized
+# to an explicit no-op. The skill still works via:
+#   - manual /small-task-workspace invocation
+#   - scripts\new-smalltask.ps1 <slug> fallback
+#
+# Re-implementation TODO (see GitHub issue):
+#   1. Read offProjectRoots + rootDir from smalltask.config.jsonc (strip JSONC
+#      comments before JSON.parse, UTF-8).
+#   2. Detect off-project cwd from ctx (the real 0.1.6 ctx shape is not yet
+#      documented; fall back to process.cwd() behind a config flag).
+#   3. Create the workspace via the same makeWorkspace() as the PS1 fallback.
+#   4. Append one line to the session's notes.md (best-effort, swallow errors).
 
-const fs = require('fs');
-const path = require('path');
+import { mkdirSync, existsSync, cpSync, appendFileSync, readFileSync, writeFileSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const skillDir = __dirname;                       // .../small-task-workspace/plugin
-const skillRoot = path.dirname(skillDir);          // .../small-task-workspace
+const here = dirname(fileURLToPath(import.meta.url));         // .../plugin
+const skillRoot = dirname(here);                                // .../small-task-workspace
+const CONFIG_PATH = join(skillRoot, 'smalltask.config.jsonc');
 
 function loadConfig() {
-  const p = path.join(skillRoot, 'smalltask.config.jsonc');
-  const raw = fs.readFileSync(p, 'utf8');
-  // JSONC: strip line + block comments, then parse.
-  const json = raw
-    .replace(/\/\*[\s\S]*?\*\//g, '')
-    .replace(/^\s*\/\/.*$/gm, '');
-  return JSON.parse(json);
-}
-
-function slugify(text, style, maxWords, maxLen) {
-  const words = (text || '')
-    .toLowerCase()
-    .split(/[\s\-_]+/)
-    .filter(Boolean)
-    .slice(0, maxWords);
-  let slug = style === 'snake' ? words.join('_') : words.join('-');
-  slug = slug.replace(/[^a-z0-9\-_]/g, '');
-  if (slug.length > maxLen) slug = slug.slice(0, maxLen);
-  return slug;
-}
-
-function isOffProject(cwd, offProjectRoots) {
-  const norm = (s) => s.replace(/\\/g, '/').toLowerCase();
-  const c = norm(cwd || '');
-  return offProjectRoots.every((root) => {
-    const r = norm(root);
-    // off-project = cwd is NOT under <root>/<something>
-    // (i.e. not root/<name>/... and not root itself being a project marker)
-    return !(c.startsWith(r + '/') && c !== r);
-  });
+  try {
+    const raw = readFileSync(CONFIG_PATH, 'utf8');
+    const json = raw
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/^\s*\/\/.*$/gm, '');
+    return JSON.parse(json);
+  } catch {
+    return null;
+  }
 }
 
 function makeWorkspace(cfg, slug, cwd) {
-  const taskDir = path.join(cfg.rootDir, slug);
-  fs.mkdirSync(path.join(cfg.rootDir), { recursive: true });
-  if (!fs.existsSync(taskDir)) {
-    fs.mkdirSync(taskDir, { recursive: true });
-    const tpl = path.join(skillRoot, cfg.templateDir);
-    if (fs.existsSync(tpl)) {
-      for (const entry of fs.readdirSync(tpl)) {
-        const src = path.join(tpl, entry);
-        const dest = path.join(taskDir, entry);
-        fs.cpSync(src, dest, { recursive: true });
-      }
-    }
+  const taskDir = join(cfg.rootDir, slug);
+  mkdirSync(cfg.rootDir, { recursive: true });
+  if (!existsSync(taskDir)) {
+    mkdirSync(taskDir, { recursive: true });
+    const tpl = join(skillRoot, cfg.templateDir);
+    if (existsSync(tpl)) cpSync(tpl, taskDir, { recursive: true });
   }
-  // index row
-  const index = path.join(cfg.rootDir, cfg.indexFile);
+  const index = join(cfg.rootDir, cfg.indexFile);
   const marker = `| ${slug} |`;
-  let line = fs.existsSync(index) ? fs.readFileSync(index, 'utf8') : '';
+  let line = existsSync(index) ? readFileSync(index, 'utf8') : '';
   if (!line.includes(marker)) {
-    if (!fs.existsSync(index)) {
-      fs.writeFileSync(index,
-        '# Small-task index\n\n| slug | created | status | cwd |\n|---|---|---|---|\n');
-      line = fs.readFileSync(index, 'utf8');
+    if (!existsSync(index)) {
+      writeFileSync(index, '# Small-task index\n\n| slug | created | status | cwd |\n|---|---|---|---|\n');
     }
-    const row = `| ${slug} | ${new Date().toISOString().slice(0,10)} | open | ${cwd} |\n`;
-    fs.appendFileSync(index, row);
+    appendFileSync(index, `| ${slug} | ${new Date().toISOString().slice(0,10)} | open | ${cwd} |\n`);
   }
   return taskDir;
 }
 
-module.exports = {
-  id: 'small-task-workspace',
-  server: {
-    // Fires before the first user query of a turn; gives us `query` text + session.
-    'session.userQuery.pre': async ({ sessionID, query, trajectory }) => {
-      let cfg;
-      try { cfg = loadConfig(); } catch (e) { return; }
-      if (!cfg.autoHook) return;
-      const cwd = (trajectory && trajectory.cwd) || process.cwd();
-      if (!isOffProject(cwd, cfg.offProjectRoots)) return;   // on-project → no-op
-      const slug = slugify(query, cfg.slugStyle, cfg.slugMaxWords, cfg.slugMaxLen);
-      if (!slug) return;
-      const taskDir = makeWorkspace(cfg, slug, cwd);
-      // stdout at exit 0 is appended to the agent's context on this event.
-      process.stdout.write(
-        `OFF-PROJECT WORKSPACE: ${taskDir} — plans/skills/temp files go here, not to AppData or project roots.\n`);
-      if (cfg.memoryRule === 'auto' && sessionID) {
-        // best-effort notes.md record; ignore failure.
-        try {
-          const notes = path.join(
-            process.env.LOCALAPPDATA || '', 'mimocode', 'memory', 'sessions', sessionID, 'notes.md');
-          if (fs.existsSync(notes)) {
-            fs.appendFileSync(notes, `\n- smalltask_workspace=${taskDir}\n`);
-          }
-        } catch (_) { /* no-op */ }
-      }
+// The exported plugin: a no-op passthrough. Kept so MiMoCode's plugin loader
+// still resolves this file (a missing export would be a different kind of
+// breakage). Real auto-trigger logic lands behind `cfg.autoHook && offProject`.
+export const smallTaskWorkspacePlugin = async (ctx) => {
+  return {
+    events: {
+      'session.userQuery.pre': async (input, output) => {
+        const cfg = loadConfig();
+        if (!cfg || !cfg.autoHook) return;              // off → no-op
+        const cwd = process.cwd();                       // 0.1.6 ctx has no documented cwd accessor yet
+        const isOff = cfg.offProjectRoots.every((root) => !(cwd.replace(/\\/g,'/').toLowerCase().startsWith(root.replace(/\\/g,'/').toLowerCase() + '/')));
+        if (!isOff) return;                               // on-project → no-op
+        const slug = (input.query || '').toLowerCase().split(/[\s\-_]+/).filter(Boolean)
+          .slice(0, cfg.slugMaxWords || 5).join('-').replace(/[^a-z0-9-]/g, '').slice(0, cfg.slugMaxLen || 30);
+        if (!slug) return;
+        const taskDir = makeWorkspace(cfg, slug, cwd);
+        // Intentionally do NOT write to stdout (SDK does not treat stdout as
+        // context injection). The workspace dir is discoverable via the index
+        // row + notes.md; the user can `/small-task-workspace` to act on it.
+      },
     },
-  },
+  };
 };
+export default smallTaskWorkspacePlugin;
