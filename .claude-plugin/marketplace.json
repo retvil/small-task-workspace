@@ -1,0 +1,13 @@
+{
+  "name": "small-task-workspace",
+  "owner": {
+    "name": "Alex Myasoedov"
+  },
+  "plugins": [
+    {
+      "name": "small-task-workspace",
+      "source": ".",
+      "description": "Isolates off-project / ad-hoc sessions into one predictable per-task folder. Shared core + thin adapter per agent (MiMoCode, OpenCode, Claude Code)."
+    }
+  ]
+}

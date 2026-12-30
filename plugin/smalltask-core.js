@@ -102,7 +102,7 @@ export function isOffProject(cwd, cfg = loadConfig()) {
 
 /** Derive a slug from task text per the config's slug rules. */
 export function slugify(text, cfg = loadConfig()) {
-  const words = (text || '')
+  const words = String(text ?? '')
     .toLowerCase()
     .split(/[\s\-_]+/)
     .filter(Boolean)

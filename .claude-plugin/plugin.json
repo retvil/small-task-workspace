@@ -1,0 +1,23 @@
+{
+  "name": "small-task-workspace",
+  "description": "Isolates off-project / ad-hoc sessions into one predictable per-task folder. Shared core + thin adapter per agent.",
+  "version": "0.2.0",
+  "author": {
+    "name": "Alex Myasoedov"
+  },
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PLUGIN_ROOT/plugin/claude-code.js\"",
+            "timeout": 30,
+            "statusMessage": "small-task-workspace: checking off-project workspace"
+          }
+        ]
+      }
+    ]
+  }
+}
