@@ -1,6 +1,6 @@
 # 📦 small-task-workspace
 
-一個代理技能，為每個**專案外 / 臨時**的 MiMoCode 工作階段在可設定根目錄（預設 `Y:\SDProject\Other\<slug>\`）下建立一個隔離的任務資料夾，使計畫、暫存檔案、下載、腳本與測試資料不會洩漏到 `AppData`、`C:\Users\*` 或無關的專案根目錄。
+一個代理技能，為每個**專案外 / 臨時**的 MiMoCode 工作階段在可設定根目錄（預設 `<rootDir>\<slug>\`）下建立一個隔離的任務資料夾，使計畫、暫存檔案、下載、腳本與測試資料不會洩漏到 `AppData`、`C:\Users\*` 或無關的專案根目錄。
 
 [![Release](https://img.shields.io/github/v/release/retvil/small-task-workspace?sort=date)](https://github.com/retvil/small-task-workspace/releases)
 [![License MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
@@ -15,8 +15,8 @@
 - 🎯 **完全可設定** — 一個 `smalltask.config.jsonc` 控制根目錄、slug 規則、範本、索引與觸發器。遷移到另一部機器 = 編輯該檔案，無需改動程式碼。
 - 🔍 **自動觸發** — 共享核心 `plugin/smalltask-core.js` + 薄代理適配器（`plugin/mimo.js` / `plugin/opencode.js` / `plugin/claude-code.js`），通用覆蓋 MiMoCode / OpenCode / Claude Code。MiMoCode 在 `session.userQuery.pre` 上觸發，偵測專案外的 cwd，建立工作區並向代理提供一行上下文。未接鉤子的代理可用 `scripts/new-smalltask.ps1 <slug>` 作為通用 PS1 後備以冪等方式完成（新代理 = 對共享核心寫一個薄適配器）。
 - 🧪 **Windows 後備** — 當鉤子未接上（舊版 MiMoCode 等）時，`scripts/new-smalltask.ps1 <slug>` 以冪等方式完成相同作業。對所有未接鉤子的代理均為通用後備。
-- 🛑 **專案內 = 無操作** — 若 cwd 在真實專案內（`Y:\SDProject\<Project>\`），技能拒絕建立任何東西並提示在該專案內工作。
-- 📋 **已索引** — 每個任務向 `<rootDir>\<indexFile>`（預設 `Y:\SDProject\Other\README.md`）追加一行：`slug | created | status | cwd`。
+- 🛑 **專案內 = 無操作** — 若 cwd 在真實專案內（`<offProjectRoots>\<Project>\`），技能拒絕建立任何東西並提示在該專案內工作。
+- 📋 **已索引** — 每個任務向 `<rootDir>\<indexFile>`（預設 `<rootDir>\README.md`）追加一行：`slug | created | status | cwd`。
 
 ## 📖 使用方法
 
@@ -35,13 +35,13 @@ powershell scripts\new-smalltask.ps1 <slug> → PS1 後備，冪等
 
 | 欄位 | 預設 | 控制 |
 |---|---|---|
-| `rootDir` | `Y:\SDProject\Other` | 任務資料夾的父目錄 |
+| `rootDir` | `<rootDir>` | 任務資料夾的父目錄 |
 | `slugStyle` | `kebab-case` | `kebab-case` \| `snake` |
 | `slugMaxWords` / `slugMaxLen` | `5` / `30` | slug 長度限制 |
 | `collisionSuffix` | `YYYYMMDD` | slug 衝突時附加 |
 | `templateDir` | `assets/templates` | 複製到每個任務的檔案 |
 | `indexFile` | `README.md` | `rootDir` 內的索引表 |
-| `offProjectRoots` | `["Y:\SDProject"]` | cwd 在這些根之外 = 專案外 |
+| `offProjectRoots` | `["<offProjectRoots>"]` | cwd 在這些根之外 = 專案外 |
 | `memoryRule` | `auto` | `auto`\|`manual`\|`off` — 把路徑寫入 notes.md |
 | `autoHook` | `true` | 啟用外掛自動觸發 |
 

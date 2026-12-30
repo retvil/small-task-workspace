@@ -1,6 +1,6 @@
 # 📦 small-task-workspace
 
-**プロジェクト外 / ad-hoc** の MiMoCode セッションごとに、設定可能なルート（既定 `Y:\SDProject\Other\<slug>\`）配下の独立したタスクフォルダを割り当てるエージェントスキル。計画、一時ファイル、ダウンロード、スクリプト、フィクスチャが `AppData`、`C:\Users\*`、または他のプロジェクトのルートに漏れないようにします。
+**プロジェクト外 / ad-hoc** の MiMoCode セッションごとに、設定可能なルート（既定 `<rootDir>\<slug>\`）配下の独立したタスクフォルダを割り当てるエージェントスキル。計画、一時ファイル、ダウンロード、スクリプト、フィクスチャが `AppData`、`C:\Users\*`、または他のプロジェクトのルートに漏れないようにします。
 
 [![Release](https://img.shields.io/github/v/release/retvil/small-task-workspace?sort=date)](https://github.com/retvil/small-task-workspace/releases)
 [![License MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
@@ -15,8 +15,8 @@
 - 🎯 **完全設定可能** — 単一の `smalltask.config.jsonc` がルート、slug ルール、テンプレート、インデックス、トリガーを制御。別マシンへの移動はこのファイルの編集のみで、コードは変更不要。
 - 🔍 **自動トリガー** — 共通コア `plugin/smalltask-core.js` + 薄いエージェント別アダプタ（`plugin/mimo.js` / `plugin/opencode.js` / `plugin/claude-code.js`）で MiMoCode / OpenCode / Claude Code にまたがって動作。MiMoCode は `session.userQuery.pre` で発火し、プロジェクト外の cwd を検出し、workspace を作成してエージェントにコンテキスト行を渡します。フックが未接続のエージェントでも `scripts/new-smalltask.ps1 <slug>` が汎用 PS1 フォールバックとして冪等的に同作業を行います（新規エージェント = 共通コアへの薄いアダプタ 1 つ）。
 - 🧪 **Windows フォールバック** — フックが未接続（古い MiMoCode 等）でも `scripts/new-smalltask.ps1 <slug>` が同作業を冪等的に行います。フック未接続の全エージェントで汎用フォールバックとして機能します。
-- 🛑 **プロジェクト内は no-op** — cwd が実プロジェクト（`Y:\SDProject\<Project>\`）内にある場合、スキルは何も作成せず、そのプロジェクトで作業するよう指示します。
-- 📋 **インデックス** — 各タスクが `<rootDir>\<indexFile>`（既定 `Y:\SDProject\Other\README.md`）に `slug | created | status | cwd` の行を追加します。
+- 🛑 **プロジェクト内は no-op** — cwd が実プロジェクト（`<offProjectRoots>\<Project>\`）内にある場合、スキルは何も作成せず、そのプロジェクトで作業するよう指示します。
+- 📋 **インデックス** — 各タスクが `<rootDir>\<indexFile>`（既定 `<rootDir>\README.md`）に `slug | created | status | cwd` の行を追加します。
 
 ## 📖 使い方
 
@@ -35,13 +35,13 @@ powershell scripts\new-smalltask.ps1 <slug>             → PS1 フォールバ�
 
 | 項目 | 既定 | 制御内容 |
 |---|---|---|
-| `rootDir` | `Y:\SDProject\Other` | タスクディレクトリの親フォルダ |
+| `rootDir` | `<rootDir>` | タスクディレクトリの親フォルダ |
 | `slugStyle` | `kebab-case` | `kebab-case` \| `snake` |
 | `slugMaxWords` / `slugMaxLen` | `5` / `30` | slug の長さ制限 |
 | `collisionSuffix` | `YYYYMMDD` | slug 衝突時に付加 |
 | `templateDir` | `assets/templates` | 各タスクにコピーするファイル |
 | `indexFile` | `README.md` | `rootDir` 内のインデックス表 |
-| `offProjectRoots` | `["Y:\SDProject"]` | これら全ルートの外 = プロジェクト外 |
+| `offProjectRoots` | `["<offProjectRoots>"]` | これら全ルートの外 = プロジェクト外 |
 | `memoryRule` | `auto` | `auto`\|`manual`\|`off` — notes.md にパスを記録 |
 | `autoHook` | `true` | プラグイン自動トリガーの有効化 |
 

@@ -1,6 +1,6 @@
 # 📦 small-task-workspace
 
-Ajan yeteneği, her **proje dışı / geçici** MiMoCode oturumuna yapılandırılabilir bir kök altında (varsayılan `Y:\SDProject\Other\<slug>\`) yalıtılmış bir görev klasörü verir; böylece planlar, geçici dosyalar, indirmeler, betikler ve sabitleyiciler `AppData`'ya, `C:\Users\*`'a veya yabancı proje köklerine sızamaz.
+Ajan yeteneği, her **proje dışı / geçici** MiMoCode oturumuna yapılandırılabilir bir kök altında (varsayılan `<rootDir>\<slug>\`) yalıtılmış bir görev klasörü verir; böylece planlar, geçici dosyalar, indirmeler, betikler ve sabitleyiciler `AppData`'ya, `C:\Users\*`'a veya yabancı proje köklerine sızamaz.
 
 [![Release](https://img.shields.io/github/v/release/retvil/small-task-workspace?sort=date)](https://github.com/retvil/small-task-workspace/releases)
 [![License MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
@@ -23,8 +23,8 @@ Ajan yeteneği, her **proje dışı / geçici** MiMoCode oturumuna yapılandır�
   dedup'lu).
 - 🧪 **Herhangi bir ajan için PS1 geri düşümü** — `scripts/new-smalltask.ps1 <slug>`
   kanca bağlı değilse aynı işi kararlı biçimde yapar.
-- 🛑 **Proje içi = etki yok** — cwd gerçek bir projenin içindeyse (`Y:\SDProject\<Project>\`), yetenek hiçbir şey oluşturmayı reddeder ve orada çalışmanızı söyler.
-- 📋 **Dizinlenmiş** — her görev `<rootDir>\<indexFile>`'e (varsayılan `Y:\SDProject\Other\README.md`) `slug | created | status | cwd` satırı ekler.
+- 🛑 **Proje içi = etki yok** — cwd gerçek bir projenin içindeyse (`<offProjectRoots>\<Project>\`), yetenek hiçbir şey oluşturmayı reddeder ve orada çalışmanızı söyler.
+- 📋 **Dizinlenmiş** — her görev `<rootDir>\<indexFile>`'e (varsayılan `<rootDir>\README.md`) `slug | created | status | cwd` satırı ekler.
 
 ## 📖 Kullanım
 
@@ -43,13 +43,13 @@ Ajant: yapılandırmayı okur, görev metninden kebab-case bir slug türetir, kl
 
 | Alan | Varsayılan | Yönetir |
 |---|---|---|
-| `rootDir` | `Y:\SDProject\Other` | Görev klasörlerinin ana klasörü |
+| `rootDir` | `<rootDir>` | Görev klasörlerinin ana klasörü |
 | `slugStyle` | `kebab-case` | `kebab-case` \| `snake` |
 | `slugMaxWords` / `slugMaxLen` | `5` / `30` | Slug uzunluk sınırları |
 | `collisionSuffix` | `YYYYMMDD` | Slug çakışmasında eklenir |
 | `templateDir` | `assets/templates` | Her göreve kopyalanan dosyalar |
 | `indexFile` | `README.md` | `rootDir` içindeki dizin tablosu |
-| `offProjectRoots` | `["Y:\SDProject"]` | Bu köklerin tamamının dışında cwd = proje dışı |
+| `offProjectRoots` | `["<offProjectRoots>"]` | Bu köklerin tamamının dışında cwd = proje dışı |
 | `memoryRule` | `auto` | `auto`\|`manual`\|`off` — yolu notes.md'ye yaz |
 | `autoHook` | `true` | Eklenti otomatik tetikleyicisini etkinleştir |
 

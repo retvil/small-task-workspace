@@ -1,6 +1,6 @@
 # 📦 small-task-workspace
 
-Un skill de agente que otorga a cada sesión **fuera de proyecto / ad-hoc** de MiMoCode su propia carpeta de tarea aislada bajo una raíz configurable (por defecto `Y:\SDProject\Other\<slug>\`), para que los planes, archivos temporales, descargas, scripts y fixtures no se filtren a `AppData`, `C:\Users\*` o las raíces de proyectos ajenos.
+Un skill de agente que otorga a cada sesión **fuera de proyecto / ad-hoc** de MiMoCode su propia carpeta de tarea aislada bajo una raíz configurable (por defecto `<rootDir>\<slug>\`), para que los planes, archivos temporales, descargas, scripts y fixtures no se filtren a `AppData`, `C:\Users\*` o las raíces de proyectos ajenos.
 
 [![Release](https://img.shields.io/github/v/release/retvil/small-task-workspace?sort=date)](https://github.com/retvil/small-task-workspace/releases)
 [![License MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
@@ -21,8 +21,8 @@ Un skill de agente que otorga a cada sesión **fuera de proyecto / ad-hoc** de M
 - 🧪 **Replanteo PS1 universal** — `scripts/new-smalltask.ps1 <slug>`
   hace lo mismo de forma idempotente para cualquier agente sin hook
   conectado.
-- 🛑 **Dentro de proyecto = sin efecto** — si el cwd está dentro de un proyecto real (`Y:\SDProject\<Project>\`), el skill se niega a crear nada y dice trabajar en ese proyecto.
-- 📋 **Indexado** — cada tarea añade una fila a `<rootDir>\<indexFile>` (por defecto `Y:\SDProject\Other\README.md`): `slug | created | status | cwd`.
+- 🛑 **Dentro de proyecto = sin efecto** — si el cwd está dentro de un proyecto real (`<offProjectRoots>\<Project>\`), el skill se niega a crear nada y dice trabajar en ese proyecto.
+- 📋 **Indexado** — cada tarea añade una fila a `<rootDir>\<indexFile>` (por defecto `<rootDir>\README.md`): `slug | created | status | cwd`.
 
 ## 📖 Cómo usarlo
 
@@ -41,13 +41,13 @@ Edita `smalltask.config.jsonc` (junto a este archivo):
 
 | Campo | Por defecto | Controla |
 |---|---|---|
-| `rootDir` | `Y:\SDProject\Other` | Carpeta padre de los directorios de tarea |
+| `rootDir` | `<rootDir>` | Carpeta padre de los directorios de tarea |
 | `slugStyle` | `kebab-case` | `kebab-case` \| `snake` |
 | `slugMaxWords` / `slugMaxLen` | `5` / `30` | Límites de longitud del slug |
 | `collisionSuffix` | `YYYYMMDD` | Se añade en colisión de slug |
 | `templateDir` | `assets/templates` | Archivos copiados a cada tarea |
 | `indexFile` | `README.md` | Tabla índice dentro de `rootDir` |
-| `offProjectRoots` | `["Y:\SDProject"]` | cwd fuera de todas estas raíces = fuera de proyecto |
+| `offProjectRoots` | `["<offProjectRoots>"]` | cwd fuera de todas estas raíces = fuera de proyecto |
 | `memoryRule` | `auto` | `auto`\|`manual`\|`off` — registrar la ruta en notes.md |
 | `autoHook` | `true` | Activar el disparador automático del plugin |
 

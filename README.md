@@ -1,38 +1,13 @@
 # 📦 small-task-workspace
 
-Agent skill that gives every **off-project / ad-hoc** session its own
-isolated per-task folder under a configurable root (default
-`<rootDir>\<slug>\`, where `<rootDir>` is set in `smalltask.config.jsonc` —
-out of the box it's `<home>/.small-task-workspace`), so plans, temp files,
-downloads, scripts, and fixtures never leak into `AppData`, `C:\Users\*`,
-or unrelated project roots.
+[![Release](https://img.shields.io/github/v/release/retvil/small-task-workspace?sort=date)](https://github.com/retvil/small-task-workspace/releases) [![License MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE) [![Skill](https://img.shields.io/badge/skill-small-task-workspace-blue)](SKILL.md) [![Clients](https://img.shields.io/badge/agents-MiMoCode%20%7C%20OpenCode%20%7C%20Claude%20Code%20%7C%20any-purple)](README.md)
 
-Works across agents: **MiMoCode, OpenCode, Claude Code** (and any agent via
-the universal PS1 fallback). One shared core + thin per-agent adapters.
-
-[![Release](https://img.shields.io/github/v/release/retvil/small-task-workspace?sort=date)](https://github.com/retvil/small-task-workspace/releases)
-[![License MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
-[![Skill](https://img.shields.io/badge/skill-small-task-workspace-blue)](SKILL.md)
-[![Clients](https://img.shields.io/badge/agents-MiMoCode%20%7C%20OpenCode%20%7C%20Claude%20Code%20%7C%20any-purple)](SKILL.md)
-
-## About
-
-`small-task-workspace` stops ad-hoc / off-project coding sessions from
-scattering files into `AppData`, `C:\Users\*`, or unrelated project roots.
-Every such session gets its own `<rootDir>\<slug>\` with `PLAN.md`,
-`PROGRESS.md`, templates, and an index row — and nothing else leaks.
-
-- **Universal core, thin adapters.** One agent-agnostic
-  `plugin/smalltask-core.js`; add a new coding agent by writing one thin
-  adapter against the same core. No logic duplication.
-- **Works with:** MiMoCode, OpenCode 2.x, Claude Code, and any agent via the
-  idempotent Windows PS1 fallback (`scripts\new-smalltask.ps1 <slug>`).
-- **One config file to move it.** All machine-specific paths live in
-  `smalltask.config.jsonc` (`rootDir`, `offProjectRoots`). Edit that file to
-  relocate the skill to another machine — no code changes.
-- **On-project is a no-op.** If the cwd is inside a real project, the skill
-  declines to create anything and tells you to work in that project.
-- **MIT licensed.** Free to use, fork, and adapt.
+**Agent skill that gives every off-project / ad-hoc coding session its own
+isolated per-task folder, so plans, temp files, downloads, scripts, and
+fixtures never leak into `AppData`, `C:\Users\*`, or unrelated project
+roots.** Works across agents — MiMoCode, OpenCode, Claude Code (and any agent
+via the universal PS1 fallback) — with one shared core and thin per-agent
+adapters.
 
 **🇬🇧 English** | [🇷🇺 Русский](docs/README.ru.md) | [🇺🇦 Українська](docs/README.uk.md) | [🇰🇿 Қазақша](docs/README.kk.md) | [🇩🇪 Deutsch](docs/README.de.md) | [🇫🇷 Français](docs/README.fr.md) | [🇪🇸 Español](docs/README.es.md) | [🇯🇵 日本語](docs/README.ja.md) | [🇵🇱 Polski](docs/README.pl.md) | [🇹🇷 Türkçe](docs/README.tr.md) | [🇨🇳 中文](docs/README.zh.md) | [🇹🇼 繁體中文](docs/README.zh-TW.md)
 
@@ -59,11 +34,11 @@ Every such session gets its own `<rootDir>\<slug>\` with `PLAN.md`,
 - 📋 **Indexed** — every task appends a row to `<rootDir>\<indexFile>`
   (default `<rootDir>\README.md`): `slug | created | status | cwd`.
 
-## 📖 How to use
+## 📖 How to Use
 
 ```
-"quick script to check model availability, I'm in Downloads"     → auto-creates Other\check-model-availability\
-"мелкая задача: конвертируй CSV в JSON, не в проекте"            → auto-creates Other\csv-to-json\
+"quick script to check model availability, I'm in Downloads"     → auto-creates <rootDir>\check-model-availability\
+"мелкая задача: конвертируй CSV в JSON, не в проекте"            → auto-creates <rootDir>\csv-to-json\
 /skill small-task-workspace            → manual invocation when the hook is off
 powershell scripts\new-smalltask.ps1 <slug>   → PS1 fallback, idempotent
 ```
@@ -71,6 +46,18 @@ powershell scripts\new-smalltask.ps1 <slug>   → PS1 fallback, idempotent
 The agent will: read the config, derive a kebab-case slug from the task,
 create the folder + templates, index it, announce the path, and record it in
 session notes (when `memoryRule=auto`).
+
+## 🗺️ Workflow
+
+| Step | Name | What happens |
+|---|---|---|
+| 0 | Config | load `smalltask.config.jsonc` + `smalltask.config.local.jsonc` (local wins) |
+| 1 | Detect | is the session cwd off-project? (inside `offProjectRoots` = no-op) |
+| 2 | Slug | task text → kebab-case slug (max `slugMaxWords`, `slugMaxLen`) |
+| 3 | Create | `mkdir <rootDir>\<slug>` + copy `assets/templates` (PLAN/PROGRESS/.skills/.tmp/artifacts) |
+| 4 | Index | append `slug \| created \| status=open \| cwd` row to `<rootDir>\<indexFile>` |
+| 5 | Announce | emit `OFF-PROJECT WORKSPACE: <rootDir>\<slug>\` so the session knows where to write |
+| 6 | Memory | if `memoryRule=auto`, record `smalltask_workspace=<path>` in session notes |
 
 ## 🔧 Configure
 
@@ -94,39 +81,6 @@ Edit `smalltask.config.jsonc` (next to this file):
 > `{ "rootDir": "D:\\Projects\\Other", "offProjectRoots": ["D:\\Projects"] }`.
 > That file overrides the template; the code has no hardcoded paths.
 
-## 🚀 Install
-
-**MiMoCode (local, recommended):**
-
-```
-npx skills add retvil/small-task-workspace --skill small-task-workspace
-```
-
-or copy/symlink the repo into `.mimocode/skills/`. The installed folder
-exposes `/small-task-workspace`; the MiMoCode adapter
-(`plugin/smalltask-workspace.js` → `mimo.js`) auto-triggers with it.
-
-**OpenCode:** point the config at the plugin dir:
-
-```jsonc
-// ~/.config/opencode/opencode.jsonc
-{ "plugins": [ { "package": "<path-to-this-skill>/plugin" } ] }
-```
-
-(OpenCode 2.x discovers `server.js` in the package dir; rename/symlink
-`opencode.js` → `server.js` for that layout.)
-
-**Claude Code:** register a `UserPromptSubmit` hook:
-
-```jsonc
-// ~/.claude/settings.json (or a plugin manifest's .claude-plugin/plugin.json)
-{ "hooks": { "UserPromptSubmit": [ { "hooks": [
-  { "type": "command", "command": "node <path-to-this-skill>/plugin/claude-code.js", "timeout": 30 }
-] } ] } }
-```
-
-**Any agent / no hook:** `powershell scripts\new-smalltask.ps1 <slug>`.
-
 ## ❓ FAQ
 
 **Q: Why only off-project?** A: project work belongs in its own repo where its
@@ -148,6 +102,40 @@ the index row; a collision gets the date suffix instead of an overwrite.
 **Q: It created a folder I didn't expect.** A: The slug is derived from the
 task text. Delete the folder + its index row to reset; the next run recreates
 it.
+
+## 🚀 Install
+
+**MiMoCode (local, recommended):**
+
+```
+npx skills add retvil/small-task-workspace --skill small-task-workspace
+```
+
+or copy/symlink the repo into `.mimocode/skills/`. The installed folder
+exposes `/small-task-workspace`; the MiMoCode adapter
+(`plugin/smalltask-workspace.js` → `mimo.js`) auto-triggers with it.
+
+**OpenCode:** point the config at the plugin dir:
+
+```jsonc
+// ~/.config/opencode/opencode.json
+{ "plugins": [ { "package": "<path-to-this-skill>/plugin" } ] }
+```
+
+(OpenCode 2.x discovers `server.js` in the package dir; rename/symlink
+`opencode.js` → `server.js` for that layout.)
+
+**Claude Code:** add the repo as a local marketplace + install:
+
+```
+claude plugin marketplace add <path-to-this-repo>
+claude plugin install small-task-workspace
+```
+
+(Registers the `UserPromptSubmit` hook from `.claude-plugin/plugin.json`
+automatically.)
+
+**Any agent / no hook:** `powershell scripts\new-smalltask.ps1 <slug>`.
 
 ## 🤝 Contributing
 

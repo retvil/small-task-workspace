@@ -1,6 +1,6 @@
 # 📦 small-task-workspace
 
-Ein Agent-Skill, der jeder **off-project / ad-hoc** MiMoCode-Session einen eigenen, isolierten Auftragsordner unter einem konfigurierbaren Stamm (Standard: `Y:\SDProject\Other\<slug>\`) zuweist, damit Pläne, Temp-Dateien, Downloads, Skripte und Fixtures nicht in `AppData`, `C:\Users\*` oder fremden Projektwurzeln landen.
+Ein Agent-Skill, der jeder **off-project / ad-hoc** MiMoCode-Session einen eigenen, isolierten Auftragsordner unter einem konfigurierbaren Stamm (Standard: `<rootDir>\<slug>\`) zuweist, damit Pläne, Temp-Dateien, Downloads, Skripte und Fixtures nicht in `AppData`, `C:\Users\*` oder fremden Projektwurzeln landen.
 
 [![Release](https://img.shields.io/github/v/release/retvil/small-task-workspace?sort=date)](https://github.com/retvil/small-task-workspace/releases)
 [![License MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
@@ -20,8 +20,8 @@ Ein Agent-Skill, der jeder **off-project / ad-hoc** MiMoCode-Session einen eigen
   denselben Kern.
 - 🧪 **PS1-Universalfallback** — `scripts/new-smalltask.ps1 <slug>` tut
   dasselbe idempotent für jeden Agent ohne angeschlossenem Hook.
-- 🛑 **On-Project = no-op** — ist das cwd in einem echten Projekt (`Y:\SDProject\<Project>\`), verweigert der Skill jede Anlage und sagt, dort zu arbeiten.
-- 📋 **Indexiert** — jede Aufgabe hängt eine Zeile an `<rootDir>\<indexFile>` (Standard `Y:\SDProject\Other\README.md`): `slug | created | status | cwd`.
+- 🛑 **On-Project = no-op** — ist das cwd in einem echten Projekt (`<offProjectRoots>\<Project>\`), verweigert der Skill jede Anlage und sagt, dort zu arbeiten.
+- 📋 **Indexiert** — jede Aufgabe hängt eine Zeile an `<rootDir>\<indexFile>` (Standard `<rootDir>\README.md`): `slug | created | status | cwd`.
 
 ## 📖 Nutzung
 
@@ -40,13 +40,13 @@ Die Agentin liest die Konfiguration, leitet einen kebab-case-Slug aus dem Auftra
 
 | Feld | Standard | Steuert |
 |---|---|---|
-| `rootDir` | `Y:\SDProject\Other` | Elternerordner der Task-Ordner |
+| `rootDir` | `<rootDir>` | Elternerordner der Task-Ordner |
 | `slugStyle` | `kebab-case` | `kebab-case` \| `snake` |
 | `slugMaxWords` / `slugMaxLen` | `5` / `30` | Slug-Länge |
 | `collisionSuffix` | `YYYYMMDD` | Bei Slug-Kollision angehängt |
 | `templateDir` | `assets/templates` | Dateien, die in jede Aufgabe kopiert werden |
 | `indexFile` | `README.md` | Index-Tabelle innerhalb von `rootDir` |
-| `offProjectRoots` | `["Y:\SDProject"]` | cwd außerhalb all dieser Wurzeln = off-project |
+| `offProjectRoots` | `["<offProjectRoots>"]` | cwd außerhalb all dieser Wurzeln = off-project |
 | `memoryRule` | `auto` | `auto`\|`manual`\|`off` — Pfad in notes.md |
 | `autoHook` | `true` | Plugin-Auto-Trigger aktivieren |
 

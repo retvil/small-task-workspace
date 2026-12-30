@@ -1,6 +1,6 @@
 # 📦 small-task-workspace
 
-Un skill agentique qui offre à chaque session **hors-projet / ad hoc** de MiMoCode un dossier de tâche isolé sous une racine configurable (par défaut `Y:\SDProject\Other\<slug>\`), afin que plans, fichiers temporaires, téléchargements, scripts et fixtures ne fuitent ni dans `AppData`, ni dans `C:\Users\*`, ni dans les racines de projets étrangers.
+Un skill agentique qui offre à chaque session **hors-projet / ad hoc** de MiMoCode un dossier de tâche isolé sous une racine configurable (par défaut `<rootDir>\<slug>\`), afin que plans, fichiers temporaires, téléchargements, scripts et fixtures ne fuitent ni dans `AppData`, ni dans `C:\Users\*`, ni dans les racines de projets étrangers.
 
 [![Release](https://img.shields.io/github/v-release/retvil/small-task-workspace?sort=date)](https://github.com/retvil/small-task-workspace/releases)
 [![License MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
@@ -20,8 +20,8 @@ Un skill agentique qui offre à chaque session **hors-projet / ad hoc** de MiMoC
   le même noyau.
 - 🧪 **Repli PS1 universel** — `scripts/new-smalltask.ps1 <slug>` fait
   de même, de façon idempotente, pour tout agent sans hook branché.
-- 🛑 **Sur-projet = sans effet** — si le cwd est dans un vrai projet (`Y:\SDProject\<Project>\`), le skill refuse de créer quoi que ce soit et dit de travailler dans ce projet.
-- 📋 **Indexé** — chaque tâche ajoute une ligne dans `<rootDir>\<indexFile>` (par défaut `Y:\SDProject\Other\README.md`) : `slug | created | status | cwd`.
+- 🛑 **Sur-projet = sans effet** — si le cwd est dans un vrai projet (`<offProjectRoots>\<Project>\`), le skill refuse de créer quoi que ce soit et dit de travailler dans ce projet.
+- 📋 **Indexé** — chaque tâche ajoute une ligne dans `<rootDir>\<indexFile>` (par défaut `<rootDir>\README.md`) : `slug | created | status | cwd`.
 
 ## 📖 Utilisation
 
@@ -40,13 +40,13 @@ L'agent lit la config, déduit un slug kebab-case du texte de la tâche, crée l
 
 | Champ | Défaut | Contrôle |
 |---|---|---|
-| `rootDir` | `Y:\SDProject\Other` | Dossier parent des dossiers de tâche |
+| `rootDir` | `<rootDir>` | Dossier parent des dossiers de tâche |
 | `slugStyle` | `kebab-case` | `kebab-case` \| `snake` |
 | `slugMaxWords` / `slugMaxLen` | `5` / `30` | Limites de longueur du slug |
 | `collisionSuffix` | `YYYYMMDD` | Ajouté en cas de collision de slug |
 | `templateDir` | `assets/templates` | Fichiers copiés dans chaque tâche |
 | `indexFile` | `README.md` | Tableau index dans `rootDir` |
-| `offProjectRoots` | `["Y:\SDProject"]` | cwd hors de tous ces racines = hors projet |
+| `offProjectRoots` | `["<offProjectRoots>"]` | cwd hors de tous ces racines = hors projet |
 | `memoryRule` | `auto` | `auto`\|`manual`\|`off` — consigner le chemin dans notes.md |
 | `autoHook` | `true` | Activer le déclencheur auto du plugin |
 

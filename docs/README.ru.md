@@ -1,6 +1,6 @@
 # 📦 small-task-workspace
 
-Agent-скилл, который даёт каждой **off-project / ad-hoc** сессии MiMoCode свою изолированную папку задачи под настраиваемым корнем (по умолчанию `Y:\SDProject\Other\<slug>\`), чтобы планы, темп-файлы, загрузки, скрипты и фикстуры не утекали в `AppData`, `C:\Users\*` или чужие корневые папки проектов.
+Agent-скилл, который даёт каждой **off-project / ad-hoc** сессии MiMoCode свою изолированную папку задачи под настраиваемым корнем (по умолчанию `<rootDir>\<slug>\`), чтобы планы, темп-файлы, загрузки, скрипты и фикстуры не утекали в `AppData`, `C:\Users\*` или чужие корневые папки проектов.
 
 [![Release](https://img.shields.io/github/v/release/retvil/small-task-workspace?sort=date)](https://github.com/retvil/small-task-workspace/releases)
 [![License MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
@@ -22,8 +22,8 @@ Agent-скилл, который даёт каждой **off-project / ad-hoc** 
   workspace, когда cwd вне проекта (без дублей в рамках сессии).
 - 🧪 **PS1 fallback для любого агента** — `scripts/new-smalltask.ps1 <slug>`
   идемпотентно делает то же самое, когда хук не подключён.
-- 🛑 **On-project = no-op** — если cwd внутри реального проекта (`Y:\SDProject\<Project>\`), скилл отказывается создавать что-либо и говорит работать в проекте.
-- 📋 **Индекс** — каждая задача добавляет строку в `<rootDir>\<indexFile>` (по умолчанию `Y:\SDProject\Other\README.md`): `slug | created | status | cwd`.
+- 🛑 **On-project = no-op** — если cwd внутри реального проекта (`<offProjectRoots>\<Project>\`), скилл отказывается создавать что-либо и говорит работать в проекте.
+- 📋 **Индекс** — каждая задача добавляет строку в `<rootDir>\<indexFile>` (по умолчанию `<rootDir>\README.md`): `slug | created | status | cwd`.
 
 ## 📖 Как пользоваться
 
@@ -42,13 +42,13 @@ powershell scripts\new-smalltask.ps1 <slug>                    → PS1 fallback,
 
 | Поле | По умолчанию | Управляет |
 |---|---|---|
-| `rootDir` | `Y:\SDProject\Other` | Родительская папка для task-директорий |
+| `rootDir` | `<rootDir>` | Родительская папка для task-директорий |
 | `slugStyle` | `kebab-case` | `kebab-case` \| `snake` |
 | `slugMaxWords` / `slugMaxLen` | `5` / `30` | Лимиты длины slug |
 | `collisionSuffix` | `YYYYMMDD` | Прибавляется при коллизии slug |
 | `templateDir` | `assets/templates` | Файлы, копируемые в каждую задачу |
 | `indexFile` | `README.md` | Индексная таблица внутри `rootDir` |
-| `offProjectRoots` | `["Y:\SDProject"]` | cwd вне всех этих корней = off-project |
+| `offProjectRoots` | `["<offProjectRoots>"]` | cwd вне всех этих корней = off-project |
 | `memoryRule` | `auto` | `auto`\|`manual`\|`off` — писать путь в notes.md |
 | `autoHook` | `true` | Включить auto-триггер плагина |
 

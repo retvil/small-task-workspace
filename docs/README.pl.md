@@ -1,6 +1,6 @@
 # 📦 small-task-workspace
 
-Agent-skill, który przyznaje każdej sesji **poza projektem / ad-hoc** MiMoCode własną izolowaną folderem zadania pod konfigurowalnym rdzeniem (domyślnie `Y:\SDProject\Other\<slug>\`), dzięki czemu plany, pliki tymczasowe, pobrania, skrypty i fixture'y nie wyciekają do `AppData`, `C:\Users\*` ani korzeni obcych projektów.
+Agent-skill, który przyznaje każdej sesji **poza projektem / ad-hoc** MiMoCode własną izolowaną folderem zadania pod konfigurowalnym rdzeniem (domyślnie `<rootDir>\<slug>\`), dzięki czemu plany, pliki tymczasowe, pobrania, skrypty i fixture'y nie wyciekają do `AppData`, `C:\Users\*` ani korzeni obcych projektów.
 
 [![Release](https://img.shields.io/github/v-release/retvil/small-task-workspace?sort=date)](https://github.com/retvil/small-task-workspace/releases)
 [![License MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
@@ -20,8 +20,8 @@ Agent-skill, który przyznaje każdej sesji **poza projektem / ad-hoc** MiMoCode
   rdzeniu.
 - 🧪 **Uniwersalna rezerwa PS1** — `scripts/new-smalltask.ps1 <slug>`
   robi to samo potęgowo dla dowolnego agenta bez podłączonego hooka.
-- 🛑 **W projekcie = brak działania** — gdy cwd jest w prawdziwym projekcie (`Y:\SDProject\<Project>\`), skill odmawia tworzenia cokolwiek i każe pracować w tym projekcie.
-- 📋 **Indeksowane** — każde zadanie dopisuje wiersz do `<rootDir>\<indexFile>` (domyślnie `Y:\SDProject\Other\README.md`): `slug | created | status | cwd`.
+- 🛑 **W projekcie = brak działania** — gdy cwd jest w prawdziwym projekcie (`<offProjectRoots>\<Project>\`), skill odmawia tworzenia cokolwiek i każe pracować w tym projekcie.
+- 📋 **Indeksowane** — każde zadanie dopisuje wiersz do `<rootDir>\<indexFile>` (domyślnie `<rootDir>\README.md`): `slug | created | status | cwd`.
 
 ## 📖 Jak używać
 
@@ -40,13 +40,13 @@ Edytuj `smalltask.config.jsonc` (obok tego pliku):
 
 | Pole | Domyślnie | Steruje |
 |---|---|---|
-| `rootDir` | `Y:\SDProject\Other` | Folder nadrzędny folderów zadań |
+| `rootDir` | `<rootDir>` | Folder nadrzędny folderów zadań |
 | `slugStyle` | `kebab-case` | `kebab-case` \| `snake` |
 | `slugMaxWords` / `slugMaxLen` | `5` / `30` | Limity długości sluga |
 | `collisionSuffix` | `YYYYMMDD` | Dołączany przy kolizji sluga |
 | `templateDir` | `assets/templates` | Pliki kopiowane do każdego zadania |
 | `indexFile` | `README.md` | Tabela indeksu wewnątrz `rootDir` |
-| `offProjectRoots` | `["Y:\SDProject"]` | cwd poza tymi rdzeniami = poza projektem |
+| `offProjectRoots` | `["<offProjectRoots>"]` | cwd poza tymi rdzeniami = poza projektem |
 | `memoryRule` | `auto` | `auto`\|`manual`\|`off` — zapisuj ścieżkę w notes.md |
 | `autoHook` | `true` | Włącz automatyczny wyzwalacz pluginu |
 

@@ -1,6 +1,6 @@
 # 📦 small-task-workspace
 
-Agent-скілл, жəне **off-project / ad-hoc** MiMoCode-сессияларға оңайлау орнында (типі `Y:\SDProject\Other\<slug>\`) жеке бөлекленген задача папкасын береді, жоспарлар, уақытша файлдар, жүктеулер, скриптілер мен фикстуралар `AppData`, `C:\Users\*` немесе басқа жобалардың негізгі папкаларына тарамауы үшін.
+Agent-скілл, жəне **off-project / ad-hoc** MiMoCode-сессияларға оңайлау орнында (типі `<rootDir>\<slug>\`) жеке бөлекленген задача папкасын береді, жоспарлар, уақытша файлдар, жүктеулер, скриптілер мен фикстуралар `AppData`, `C:\Users\*` немесе басқа жобалардың негізгі папкаларына тарамауы үшін.
 
 [![Release](https://img.shields.io/github/v/release/retvil/small-task-workspace?sort=date)](https://github.com/retvil/small-task-workspace/releases)
 [![License MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
@@ -23,8 +23,8 @@ Agent-скілл, жəне **off-project / ad-hoc** MiMoCode-сессиялар�
   жоқ).
 - 🧪 **Кез келген агентке арналған PS1 fallback** — `scripts/new-smalltask.ps1 <slug>`
   хук қосылмаған кезде сол жұмысты идемпотентті орындайды.
-- 🛑 **On-project = no-op** — cwd нақты жоба ішінде болса (`Y:\SDProject\<Project>\`), скіл ештеңе жасамауды бас тартып, жобада жұмыс істеуді айтады.
-- 📋 **Индекс** — әр тапсырма `<rootDir>\<indexFile>`-ға жол қосады (типі `Y:\SDProject\Other\README.md`): `slug | created | status | cwd`.
+- 🛑 **On-project = no-op** — cwd нақты жоба ішінде болса (`<offProjectRoots>\<Project>\`), скіл ештеңе жасамауды бас тартып, жобада жұмыс істеуді айтады.
+- 📋 **Индекс** — әр тапсырма `<rootDir>\<indexFile>`-ға жол қосады (типі `<rootDir>\README.md`): `slug | created | status | cwd`.
 
 ## 📖 Қалай қолдану
 
@@ -43,13 +43,13 @@ powershell scripts\new-smalltask.ps1 <slug>                                → P
 
 | Өріс | Типі | Басқарады |
 |---|---|---|
-| `rootDir` | `Y:\SDProject\Other` | task-папкалардың ата папкасы |
+| `rootDir` | `<rootDir>` | task-папкалардың ата папкасы |
 | `slugStyle` | `kebab-case` | `kebab-case` \| `snake` |
 | `slugMaxWords` / `slugMaxLen` | `5` / `30` | slug ұзындығы шектері |
 | `collisionSuffix` | `YYYYMMDD` | slug қақтығысында қосылады |
 | `templateDir` | `assets/templates` | әр тапсырмаға көшірілетін файлдар |
 | `indexFile` | `README.md` | `rootDir` ішіндегі индекст кестесі |
-| `offProjectRoots` | `["Y:\SDProject"]` | осы негіздерден тыс cwd = off-project |
+| `offProjectRoots` | `["<offProjectRoots>"]` | осы негіздерден тыс cwd = off-project |
 | `memoryRule` | `auto` | `auto`\|`manual`\|`off` — notes.md-ға жазу |
 | `autoHook` | `true` | плагин авто-триггерін қосу |
 
