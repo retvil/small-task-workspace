@@ -49,4 +49,4 @@ if (-not (Test-Path $index)) {
 $row = "| $slug | $(Get-Date -Format 'yyyy-MM-dd') | open | $(Get-Location) |"
 Add-Content $index $row -Encoding utf8
 
-Write-Output "OFF-PROJECT WORKSPACE: $target — plans/skills/temp files go here, not to AppData or project roots."
+Write-Output "OFF-PROJECT WORKSPACE: $target - plans/skills/temp files go here, not to AppData or project roots."
