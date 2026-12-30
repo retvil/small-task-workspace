@@ -2,7 +2,9 @@
 #
 # Idempotent: re-running for an existing slug only refreshes the index row.
 # Usage:  powershell new-smalltask.ps1 <slug>
-# Reads smalltask.config.jsonc from the skill dir (sibling of this script).
+# Reads smalltask.config.jsonc (portable template) + smalltask.config.local.jsonc
+# (machine-specific, gitignored) from the skill dir. The .local file, when
+# present, overrides the template — same merge rule as plugin/smalltask-core.js.
 
 param(
   [Parameter(Position=0)][string]$Slug
@@ -10,14 +12,22 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $skillDir = Split-Path -Parent $PSScriptRoot            # .../small-task-workspace
-$cfgPath  = Join-Path $skillDir 'smalltask.config.jsonc'
 function Read-Jsonc([string]$Path) {
   $raw = Get-Content $Path -Raw -Encoding UTF8
   $noComments = [regex]::Replace($raw, '^\s*//.*', '', 'Multiline')
   $noComments = [regex]::Replace($noComments, '/\*[\s\S]*?\*/', '')
   return ($noComments | ConvertFrom-Json)
 }
-$cfg      = Read-Jsonc $cfgPath
+# Merge: template first, then local override (local wins, mirroring core JS).
+$cfg = @{}
+foreach ($name in @('smalltask.config.jsonc', 'smalltask.config.local.jsonc')) {
+  $p = Join-Path $skillDir $name
+  if (Test-Path $p) {
+    $c = Read-Jsonc $p
+    foreach ($k in $c.PSObject.Properties.Name) { $cfg[$k] = $c.$k }
+  }
+}
+if (-not $cfg.ContainsKey('rootDir')) { throw "no config found in $skillDir" }
 $rootDir  = $cfg.rootDir
 $slug     = $Slug
 if ([string]::IsNullOrWhiteSpace($slug)) {
