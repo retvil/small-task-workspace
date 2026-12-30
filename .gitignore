@@ -19,3 +19,7 @@ feedback.json
 # OS
 .DS_Store
 Thumbs.db
+
+# per-machine config (your real paths) — never commit
+smalltask.config.local.jsonc
+

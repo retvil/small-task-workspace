@@ -36,17 +36,17 @@ function skillRoot() {
   }
 }
 
-const CONFIG_NAME = 'smalltask.config.jsonc';
+const CONFIG_CANDIDATES = ['smalltask.config.jsonc', 'smalltask.config.local.jsonc'];
 
 // Defaults mirror smalltask.config.jsonc. If the config is missing or corrupt,
 // the core still works with sane, portable values instead of throwing.
 //
 // Portability note: rootDir resolves to <home>/.small-task-workspace and
 // offProjectRoots defaults to [] — meaning EVERY cwd is treated as
-// off-project, so the workspace is always created. On a specific machine you
-// normally set offProjectRoots (e.g. ["Y:\\SDProject"]) in the config so that
-// on-project cwds are a no-op. The config file, when present, overrides ALL
-// of these defaults.
+// off-project, so the workspace is always created. On a specific machine, put
+// your real project root(s) in `smalltask.config.local.jsonc` (gitignored; it
+// overrides the portable template `smalltask.config.jsonc`) so that on-project
+// cwds are a no-op. When neither file is present, these defaults apply.
 import { homedir } from 'node:os';
 import { join as _join } from 'node:path';
 
@@ -71,16 +71,25 @@ function readJsonc(path) {
   return JSON.parse(stripped);
 }
 
-/** Load + merge config. Never throws; returns at least DEFAULTS. */
+/**
+ * Load + merge config. Never throws; returns at least DEFAULTS.
+ *
+ * The skill ships a portable template (smalltask.config.jsonc) with generic
+ * placeholders. On a specific machine, create smalltask.config.local.jsonc
+ * (gitignored) with your real paths — it overrides the template. If neither
+ * exists, the portable DEFAULTS apply.
+ */
 export function loadConfig() {
-  let user = {};
-  try {
-    const p = join(skillRoot(), CONFIG_NAME);
-    if (existsSync(p)) user = readJsonc(p);
-  } catch {
-    user = {};
+  let merged = {};
+  for (const name of CONFIG_CANDIDATES) {
+    try {
+      const p = join(skillRoot(), name);
+      if (existsSync(p)) merged = { ...merged, ...readJsonc(p) };
+    } catch {
+      /* skip unreadable files */
+    }
   }
-  return { ...DEFAULTS, ...user };
+  return { ...DEFAULTS, ...merged };
 }
 
 const norm = (s) => (s || '').replace(/\\/g, '/').toLowerCase();

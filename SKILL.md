@@ -2,17 +2,21 @@
 name: small-task-workspace
 description: >
   Create an isolated per-task workspace under a configurable root (default
-  Y:\SDProject\Other\<slug>) for off-project / ad-hoc sessions in ANY of the
-  supported coding agents (MiMoCode, OpenCode, Claude Code), so that plans,
-  temp files, downloads, scripts, and fixtures never leak into AppData,
-  C:\Users\*, or foreign project roots. One shared core (plugin/smalltask-core.js)
-  + thin per-agent adapters (mimo.js, opencode.js, claude-code.js) auto-trigger
-  when the session cwd is outside any configured offProjectRoots. Use this
-  skill whenever the user starts a small task outside a real project, says
-  "мелкая задача вне проекта", "ad-hoc", "вне Y:\SDProject", "скрипт
-  куда-нибудь временно", or when the session cwd is NOT under
-  Y:\SDProject\<Project>\. Falls back to the /small-task-workspace manual
-  invocation or scripts\new-smalltask.ps1 <slug> if a hook is not connected.
+  <home>/.small-task-workspace/<slug>, set via smalltask.config.jsonc) for
+  off-project / ad-hoc sessions in ANY of the supported coding agents
+  (MiMoCode, OpenCode, Claude Code), so that plans, temp files, downloads,
+  scripts, and fixtures never leak into AppData, C:\Users\*, or foreign
+  project roots. One shared core (plugin/smalltask-core.js) + thin per-agent
+  adapters (mimo.js, opencode.js, claude-code.js) auto-trigger when the
+  session cwd is outside any configured offProjectRoots (default [] = every
+  cwd is off-project; set your project roots in
+  smalltask.config.local.jsonc, which is gitignored, to make on-project
+  sessions a no-op). Use this skill whenever the user starts a small task
+  outside a real project, says "мелкая задача вне проекта", "ad-hoc",
+  "вне проекта", "скрипт куда-нибудь временно", or when the session cwd is
+  NOT under a configured project root. Falls back to the
+  /small-task-workspace manual invocation or
+  scripts\new-smalltask.ps1 <slug> if a hook is not connected.
 ---
 
 # small-task-workspace
@@ -41,14 +45,16 @@ a bug in one can't take down a different agent.
 ## When to use / when NOT
 
 **Use** when the session is **off-project**: the working directory is NOT
-inside any `offProjectRoots\<Project>\` (default `Y:\SDProject\<Project>\`).
+inside any `offProjectRoots\<Project>\` (by default `offProjectRoots` is
+empty, so every cwd is off-project; set it in `smalltask.config.local.jsonc`
+to declare your project roots and make those a no-op).
 This is an ad-hoc, "small task" session — a script to throw away, a one-off
 scrape, a plan that has no owning repo.
 
-**Do NOT use** when the work belongs to a real project (cwd is under
-`Y:\SDProject\<X>\` or any other project root): do the work there, where its
-history, its `.git`, and its tooling live. Creating a stray `Other\` folder
-for project work fragments that project's state.
+**Do NOT use** when the work belongs to a real project (cwd is under one of
+your `offProjectRoots`): do the work there, where its
+history, its `.git`, and its tooling live. Creating a stray `<rootDir>`
+folder for project work fragments that project's state.
 
 **Why the split matters:** the failure mode this skill prevents is the agent
 silently dropping caches, models, temp files, and plans into
@@ -78,18 +84,21 @@ the code has no hardcoded paths.
 
 | Field | Default | What it controls |
 |---|---|---|
-| `rootDir` | `Y:\SDProject\Other` | Folder that receives one subfolder per task |
+| `rootDir` | `<home>/.small-task-workspace` | Folder that receives one subfolder per task |
 | `slugStyle` | `kebab-case` | How the task name is slugged (`kebab-case` \| `snake`) |
 | `slugMaxWords` | `5` | Max words kept in the slug (2..N) |
 | `slugMaxLen` | `30` | Max slug length |
 | `collisionSuffix` | `YYYYMMDD` | Appended when `<rootDir>\<slug>` already exists |
 | `templateDir` | `assets/templates` | Files copied into each new task folder |
 | `indexFile` | `README.md` | Index table inside `rootDir` listing all tasks |
-| `offProjectRoots` | `["Y:\SDProject"]` | A cwd outside every `<root>\<Project>` is off-project |
+| `offProjectRoots` | `[]` | cwd outside every `<root>\<Project>` is off-project; empty = always off-project |
 | `memoryRule` | `auto` | `auto` writes `smalltask_workspace=<path>` to notes.md; `manual`/`off` skip |
 | `autoHook` | `true` | Enable the plugin-hook auto-trigger |
 
 Read this file first in every workflow; it is the single source of truth.
+The committed `smalltask.config.jsonc` is a portable template; create a
+machine-specific `smalltask.config.local.jsonc` (gitignored) to set your real
+`rootDir` / `offProjectRoots` — that file overrides the template.
 
 ## Workflow
 

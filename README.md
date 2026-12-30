@@ -2,8 +2,10 @@
 
 Agent skill that gives every **off-project / ad-hoc** session its own
 isolated per-task folder under a configurable root (default
-`Y:\SDProject\Other\<slug>\`), so plans, temp files, downloads, scripts, and
-fixtures never leak into `AppData`, `C:\Users\*`, or unrelated project roots.
+`<rootDir>\<slug>\`, where `<rootDir>` is set in `smalltask.config.jsonc` —
+out of the box it's `<home>/.small-task-workspace`), so plans, temp files,
+downloads, scripts, and fixtures never leak into `AppData`, `C:\Users\*`,
+or unrelated project roots.
 
 Works across agents: **MiMoCode, OpenCode, Claude Code** (and any agent via
 the universal PS1 fallback). One shared core + thin per-agent adapters.
@@ -52,10 +54,10 @@ Every such session gets its own `<rootDir>\<slug>\` with `PLAN.md`,
 - 🧪 **Windows fallback for any agent** — `scripts/new-smalltask.ps1 <slug>`
   does the same job idempotently when no hook is connected.
 - 🛑 **On-project is a no-op** — if the cwd is inside a real project
-  (`Y:\SDProject\<Project>\`), the skill declines to create anything and tells
-  you to work in that project.
+  (`<offProjectRoots>\<Project>\`, when configured), the skill declines to
+  create anything and tells you to work in that project.
 - 📋 **Indexed** — every task appends a row to `<rootDir>\<indexFile>`
-  (default `Y:\SDProject\Other\README.md`): `slug | created | status | cwd`.
+  (default `<rootDir>\README.md`): `slug | created | status | cwd`.
 
 ## 📖 How to use
 
@@ -76,15 +78,21 @@ Edit `smalltask.config.jsonc` (next to this file):
 
 | Field | Default | Controls |
 |---|---|---|
-| `rootDir` | `Y:\SDProject\Other` | Parent folder for per-task dirs |
+| `rootDir` | `<home>/.small-task-workspace` | Parent folder for per-task dirs (template default) |
 | `slugStyle` | `kebab-case` | `kebab-case` \| `snake` |
 | `slugMaxWords` / `slugMaxLen` | `5` / `30` | Slug length limits |
 | `collisionSuffix` | `YYYYMMDD` | Appended on slug collision |
 | `templateDir` | `assets/templates` | Files copied into each task |
 | `indexFile` | `README.md` | Index table inside `rootDir` |
-| `offProjectRoots` | `["Y:\SDProject"]` | cwd outside all of these = off-project |
+| `offProjectRoots` | `[]` | cwd outside all of these = off-project; empty array = always off-project |
 | `memoryRule` | `auto` | `auto`\|`manual`\|`off` — record path in notes.md |
 | `autoHook` | `true` | enable the plugin auto-trigger |
+
+> **Machine-specific setup:** the committed `smalltask.config.jsonc` is a
+> portable template. To point the skill at your real project roots, create
+> `smalltask.config.local.jsonc` (gitignored) with e.g.
+> `{ "rootDir": "D:\\Projects\\Other", "offProjectRoots": ["D:\\Projects"] }`.
+> That file overrides the template; the code has no hardcoded paths.
 
 ## 🚀 Install
 

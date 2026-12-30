@@ -6,14 +6,14 @@
   // off-project and the skill always creates a workspace. The typical
   // per-machine setup lists your real project root(s) so that on-project
   // sessions are a no-op.
-  "rootDir": "Y:\\SDProject\\Other",
+  "rootDir": "<HOME>/.small-task-workspace",
   "slugStyle": "kebab-case",
   "slugMaxWords": 5,
   "slugMaxLen": 30,
   "collisionSuffix": "YYYYMMDD",
   "templateDir": "assets/templates",
   "indexFile": "README.md",
-  "offProjectRoots": ["Y:\\SDProject"],
+  "offProjectRoots": [],
   "memoryRule": "auto",
   "autoHook": true
 }
