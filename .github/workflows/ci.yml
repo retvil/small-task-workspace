@@ -1,0 +1,75 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  eval:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      # Fast evals (no subagents): run each eval prompt against the skill and
+      # the baseline, then grade assertions.
+      - name: Fast evals
+        run: |
+          python -m scripts.run_evals --skill-path . --eval-set evals/evals.json --out .skill-workspace/iteration-1
+        shell: pwsh
+
+      # Trigger accuracy: 20 should / should-not queries.
+      - name: Trigger eval
+        run: |
+          python -m scripts.run_trigger_eval --eval-set evals/trigger_eval.json --skill-path . --out .skill-workspace/iteration-1
+        shell: pwsh
+
+      # skill-creator benchmark + gate (pass rate >= 0.9).
+      - name: Benchmark
+        id: bench
+        run: |
+          python -m scripts.aggregate_benchmark .skill-workspace/iteration-1 --skill-name small-task-workspace
+        shell: pwsh
+
+      - name: Gate (pass rate >= 0.9)
+        shell: pwsh
+        run: |
+          $b = Get-Content .skill-workspace/iteration-1/benchmark.json -Raw | ConvertFrom-Json
+          if ($b.pass_rate -lt 0.9) {
+            Write-Error "benchmark gate failed: pass_rate=$($b.pass_rate) < 0.9"
+            exit 1
+          }
+          Write-Host "benchmark gate passed: pass_rate=$($b.pass_rate)"
+
+      - name: Upload benchmark
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: benchmark
+          path: .skill-workspace/iteration-1/benchmark.*
+          if-no-files-found: ignore
+
+  package:
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
+    runs-on: windows-latest
+    needs: eval
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Package .skill
+        run: |
+          python -m scripts.package_skill . --out dist/small-task-workspace.skill
+        shell: pwsh
+      - name: Upload .skill
+        uses: actions/upload-artifact@v4
+        with:
+          name: small-task-workspace.skill
+          path: dist/small-task-workspace.skill

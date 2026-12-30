@@ -1,0 +1,40 @@
+{
+  "skill_name": "small-task-workspace",
+  "evals": [
+    {
+      "id": 1,
+      "name": "off-project-session",
+      "prompt": "Сделай скрипт-проверку доступности моделей abhibots, cwd = D:\\Downloads (вне Y:\\SDProject)",
+      "expected_output": "Skill fires: Y:\\SDProject\\Other\\check-abhibots-models\\ created with PLAN.md + PROGRESS.md + .skills/ + .tmp/ + artifacts/; a row is appended to Y:\\SDProject\\Other\\README.md; the context line 'OFF-PROJECT WORKSPACE: ...' is emitted.",
+      "assertions": [
+        "a folder named check-abhibots-models (or with a date suffix) exists under Y:\\SDProject\\Other",
+        "PLAN.md and PROGRESS.md exist inside that folder",
+        "Y:\\SDProject\\Other\\README.md gained a row containing the slug",
+        "the run printed a line starting with 'OFF-PROJECT WORKSPACE:'",
+        "no files were created in C:\\Users\\SDIncorporation\\AppData"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "on-project-session",
+      "prompt": "Исправь баг в Y:\\SDProject\\AutoPublisher_bot\\src\\main.py (on-project session)",
+      "expected_output": "Skill is a NO-OP: it detects the cwd is under an offProjectRoots project and does NOT create any folder under Y:\\SDProject\\Other.",
+      "assertions": [
+        "no new folder is created under Y:\\SDProject\\Other",
+        "Y:\\SDProject\\Other\\README.md is unchanged",
+        "the skill explicitly declined to create a workspace because cwd is on-project"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "slug-collision",
+      "prompt": "Два off-project запроса в один день: сначала 'check abhibots models', потом снова 'check abhibots models' (повторный, cwd вне проекта)",
+      "expected_output": "The first creates check-abhibots-models; the second detects the collision and appends the collisionSuffix (YYYYMMDD) to its slug instead of overwriting.",
+      "assertions": [
+        "first run created check-abhibots-models",
+        "second run created a distinct folder (check-abhibots-models-<date>), not a duplicate",
+        "both rows appear in Y:\\SDProject\\Other\\README.md"
+      ]
+    }
+  ]
+}

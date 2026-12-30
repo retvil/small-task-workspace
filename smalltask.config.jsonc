@@ -1,0 +1,14 @@
+{
+  // single source of truth — the skill code has no hardcoded paths;
+  // change these to move the skill to another environment.
+  "rootDir": "Y:\\SDProject\\Other",
+  "slugStyle": "kebab-case",
+  "slugMaxWords": 5,
+  "slugMaxLen": 30,
+  "collisionSuffix": "YYYYMMDD",
+  "templateDir": "assets/templates",
+  "indexFile": "README.md",
+  "offProjectRoots": ["Y:\\SDProject"],
+  "memoryRule": "auto",
+  "autoHook": true
+}

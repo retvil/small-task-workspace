@@ -1,0 +1,19 @@
+[
+  { "query": "ok so i need to throw together a quick python script to scrape prices from a site, not part of any project, just do it somewhere", "should_trigger": true },
+  { "query": "мелкая задача вне проекта: напиши временный скрипт для конвертации csv в json и проверь его", "should_trigger": true },
+  { "query": "ad-hoc task: download this dataset to a temp folder and summarize the columns, I'm not in a project", "should_trigger": true },
+  { "query": "вне Y:\\SDProject — нужен план и пара тестов по новой гипотезе, без привязки к репо", "should_trigger": true },
+  { "query": "make me a plan doc and some fixtures for an experiment, put them in their own little folder, this isn't a repo task", "should_trigger": true },
+  { "query": "there's a one-off thing: write a prompt and a temp script to check model availability, save the outputs somewhere tidy", "should_trigger": true },
+  { "query": "I just need a scratch workspace to tinker with an idea, nothing to do with my projects", "should_trigger": true },
+  { "query": "создай подпапку под мелкие задачи и положи туда скрипт и кэш, я в Downloads, не в проекте", "should_trigger": true },
+
+  { "query": "продолжи работу в Y:\\SDProject\\AutoPublisher_bot — почини баг в src/main.py", "should_trigger": false },
+  { "query": "fix the failing test in the talos-engine project, cwd is Y:\\SDProject\\TalosEngine", "should_trigger": false },
+  { "query": "read this PDF and summarize it", "should_trigger": false },
+  { "query": "зафиксируй архитектурное решение в AGENTS.md нашего репо", "should_trigger": false },
+  { "query": "refactor the parser in the current checkout and run the suite", "should_trigger": false },
+  { "query": "write a commit message for the staged changes in this repo", "should_trigger": false },
+  { "query": "обнови конфиг проекта и закоммить, мы внутри Y:\\SDProject\\AnthropicCouseRus", "should_trigger": false },
+  { "query": "explain what this function does", "should_trigger": false }
+]
