@@ -61,6 +61,15 @@ npx skills add retvil/small-task-workspace --skill small-task-workspace
 ```
 
 Или скопируйте/сделайте symlink репо в `.mimocode/skills/` вашего проекта.
+
+Затем **зарегистрируйте плагин один раз** — MiMoCode 0.1.18 НЕ автообнаруживает `.mimocode/skills/*/plugin/`:
+
+```
+mimo plugin "<путь-к-скиллу>/plugin/smalltask-workspace"     # project-область
+mimo plugin -g "<путь-к-скиллу>/plugin/smalltask-workspace"  # глобально
+```
+
+Это записывает запись в `.mimocode/mimocode.json`. Без этого шага MiMoCode не загрузит адаптер и авто-триггер никогда не сработает. После переустановки / повторного копирования папки скилла повторите команду — регистрация живёт в `.mimocode/mimocode.json`, а не в папке.
 Скилл даёт `/small-task-workspace`; адаптер MiMoCode
 (`plugin/smalltask-workspace.js` → `mimo.js`) авто-триггерит его.
 

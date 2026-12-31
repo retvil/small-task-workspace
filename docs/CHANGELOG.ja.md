@@ -8,6 +8,20 @@
 変更履歴は英語を主言語として管理されます。翻訳は
 `docs/CHANGELOG.<lang>.md`（言語ごとに 1 ファイル）にあります。
 
+
+## [0.2.1] - 2026-12-31
+
+### 修正
+- **MiMoCode 0.1.18 PluginModule エクスポート。** `plugin/mimo.js` は旧 `events` 形式ではなく `PluginModule` 形式（`{ id, server: (input) => Hooks }`）をエクスポートするようになりました。旧形式では MiMoCode がパッケージを読み込むものの `session.userQuery.pre` フックが発火せず、プロジェクト外のセッションでは workspace が作成されていませんでした。
+- **MiMoCode セッションの CWD。** フックは `process.cwd()` ではなく `input.directory`（`PluginInput`）からセッションの作業ディレクトリを読み取ります — MiMoCode の worker プロセスでは、これは MiMoCode のインストールディレクトリです。
+- **レイアウト非依存の `skillRoot()`**（`smalltask-core.js`）: マーカーファイルによるプロービングで、フラットな MiMoCode プラグインパッケージ（`<pkg>/smalltask-core.js`）とリポジトリレイアウト（`<root>/plugin/`）の両方で設定を解決します。
+- **MiMoCode の明示的な登録:** `mimo plugin "<path>/plugin/smalltask-workspace"`（`.mimocode/mimocode.json` に書き込む）。MiMoCode 0.1.18 は `.mimocode/skills/*/plugin/` を自動検出しません。ドキュメントを更新。
+
+### 追加
+- クロスプラットフォーム shell フォールバック `scripts/new-smalltask.sh`（bash + POSIX ツール）— macOS/Linux 向けに PS1 フォールバックをミラー化。
+
+[0.2.1]: https://github.com/retvil/small-task-workspace/releases/tag/v0.2.1
+
 ## [0.2.0] - 2026-12-30
 
 ### 変更

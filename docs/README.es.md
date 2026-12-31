@@ -59,6 +59,15 @@ npx skills add retvil/small-task-workspace --skill small-task-workspace
 
 o copia/crea un symlink del repo en `.mimocode/skills/` de tu proyecto.
 
+Luego **registra el plugin una vez** — MiMoCode 0.1.18 NO autodetecta `.mimocode/skills/*/plugin/`:
+
+```
+mimo plugin "<ruta-al-skill>/plugin/smalltask-workspace"     # ambito de proyecto
+mimo plugin -g "<ruta-al-skill>/plugin/smalltask-workspace"  # global
+```
+
+Eso escribe la entrada en `.mimocode/mimocode.json`. Sin ese paso, MiMoCode no carga el adaptador y el auto-disparador nunca se ejecuta. Si reinstalas / vuelves a copiar la carpeta del skill, repite el comando — la inscripción vive en `.mimocode/mimocode.json`, no en la carpeta.
+
 ## ❓ FAQ
 
 **¿Por qué solo fuera de proyecto?** El trabajo de proyecto vive en su repo (historial, `.git`, herramientas). El skill evita que las sesiones fuera de proyecto dispersen archivos en el perfil y en proyectos ajenos.

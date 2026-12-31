@@ -8,6 +8,20 @@
 Өзгерістер журналы негізгі тіл ретінде ағылшынша жүргізіледі. Аудармалар
 `docs/CHANGELOG.<lang>.md` астында орналасқан (тілге бір файл).
 
+
+## [0.2.1] - 2026-12-31
+
+### Түзетілді
+- **MiMoCode 0.1.18 PluginModule экспорт.** `plugin/mimo.js` енді `events` формасының орнына `PluginModule` формасын (`{ id, server: (input) => Hooks }`) экспорттайды. Ескі формада MiMoCode пакетті жүктегенімен, `session.userQuery.pre` хук ешқашан іске қосылмаған — жоба сыртқы сессиялар workspace жасамаған.
+- **MiMoCode сессия CWD.** Хук сессияның жұмыс папкасын `process.cwd()` емес, `input.directory` (`PluginInput`) арқылы оқиды — MiMoCode worker-процесінде бұл MiMoCode орнату папасы.
+- **Layout-әлеумет `skillRoot()`** `smalltask-core.js`-те: қосушыны қоса алғызды — MiMoCode қоспашасының жазық пакетінде (`<pkg>/smalltask-core.js`) де, репо-құрылымында (`<root>/plugin/`) де маркер-файлдар арқылы.
+- **MiMoCode тіркелуі нақты:** `mimo plugin "<path>/plugin/smalltask-workspace"` (`.mimocode/mimocode.json`-ға жазады). MiMoCode 0.1.18 `.mimocode/skills/*/plugin/`-ді автоайқындамайды.
+
+### Қосылды
+- Кросплатформалық shell fallback `scripts/new-smalltask.sh` (bash + POSIX құралдары) — macOS/Linux-ке PS1 fallback-ті қайталайды.
+
+[0.2.1]: https://github.com/retvil/small-task-workspace/releases/tag/v0.2.1
+
 ## [0.2.0] - 2026-12-30
 
 ### Өзгертілді

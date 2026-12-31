@@ -8,6 +8,20 @@ et ce projet respecte le [versionnage sémantique](https://semver.org/).
 Le journal est maintenu en anglais comme langue principale. Les traductions
 se trouvent dans `docs/CHANGELOG.<lang>.md` (un fichier par langue).
 
+
+## [0.2.1] - 2026-12-31
+
+### Corrigé
+- **Export de PluginModule MiMoCode 0.1.18.** `plugin/mimo.js` exporte désormais la forme `PluginModule` (`{ id, server: (input) => Hooks }`) au lieu de l'ancienne forme `events`. L'ancienne forme faisait charger le paquet par MiMoCode mais le hook `session.userQuery.pre` ne se déclenchait jamais, de sorte que les sessions hors projet ne créaient aucun workspace.
+- **CWD de session MiMoCode.** Le hook lit le répertoire de travail de la session depuis `input.directory` (`PluginInput`), et non `process.cwd()` — dans le processus worker de MiMoCode, c'est le répertoire d'installation de MiMoCode.
+- **`skillRoot()` indépendant du layout** dans `smalltask-core.js` : résout la config aussi bien dans le paquet plat du plugin MiMoCode (`<pkg>/smalltask-core.js`) que dans le layout du dépôt (`<root>/plugin/`) via des fichiers marqueurs.
+- **Enregistrement explicite MiMoCode :** `mimo plugin "<path>/plugin/smalltask-workspace"` (écrit dans `.mimocode/mimocode.json`). MiMoCode 0.1.18 ne détecte pas automatiquement `.mimocode/skills/*/plugin/`. Documentation mise à jour.
+
+### Ajouté
+- Fallback de shell cross-plateforme `scripts/new-smalltask.sh` (bash + outils POSIX), miroir du fallback PS1 pour macOS/Linux.
+
+[0.2.1]: https://github.com/retvil/small-task-workspace/releases/tag/v0.2.1
+
 ## [0.2.0] - 2026-12-30
 
 ### Modifié

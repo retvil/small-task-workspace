@@ -58,6 +58,15 @@ npx skills add retvil/small-task-workspace --skill small-task-workspace
 
 oder das Repo nach `.mimocode/skills/` kopieren/symlinken.
 
+Danach **das Plugin einmalig registrieren** — MiMoCode 0.1.18 erkennt `.mimocode/skills/*/plugin/` NICHT automatisch:
+
+```
+mimo plugin "<pfad-zum-skill>/plugin/smalltask-workspace"     # Projekt-Bereich
+mimo plugin -g "<pfad-zum-skill>/plugin/smalltask-workspace"  # global
+```
+
+Das schreibt den Eintrag in `.mimocode/mimocode.json`. Ohne diesen Schritt lädt MiMoCode den Adapter nicht und der Auto-Trigger feuert nie. Nach Neuinstallation / Neu-Kopieren der Skill-Mappe den Befehl wiederholen — die Registrierung lebt in `.mimocode/mimocode.json`, nicht in der Mappen.
+
 ## ❓ FAQ
 
 **Warum nur off-project?** Projektarbeit gehört in ihr Repo (Historie, `.git`, Tooling). Der Skill stoppt off-Project-Sessions daran, Dateien im Profil und fremden Projekten zu verstreuen.

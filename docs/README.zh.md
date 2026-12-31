@@ -53,6 +53,15 @@ npx skills add retvil/small-task-workspace --skill small-task-workspace
 
 或把 repo 复制/symlink 到你的项目 `.mimocode/skills/`。
 
+然后 **注册 plugin 一次** — MiMoCode 0.1.18 不自动发现 `.mimocode/skills/*/plugin/`:
+
+```
+mimo plugin "<到-skill-的路径>/plugin/smalltask-workspace"     # 项目范围
+mimo plugin -g "<到-skill-的路径>/plugin/smalltask-workspace"  # 全局
+```
+
+这会把条目写入 `.mimocode/mimocode.json`。若缺这一步，MiMoCode 不会加载适配器，自动触发永远不会执行。重新安装 / 重拷 skill 目录后请重跑该命令 — 注册存在 `.mimocode/mimocode.json`，不在目录内。
+
 ## ❓ 常见问题
 
 **为什么只用于项目外？** 项目工作属于它的 repo（历史、`.git`、工具）。该技能防止项目外会话把文件散落在用户配置文件和无关项目中。

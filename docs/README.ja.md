@@ -53,6 +53,15 @@ npx skills add retvil/small-task-workspace --skill small-task-workspace
 
 またはリポジトリをプロジェクトの `.mimocode/skills/` にコピー／symlink。
 
+その後 **プラグインを一度だけ登録** — MiMoCode 0.1.18 は `.mimocode/skills/*/plugin/` を自動検出しません:
+
+```
+mimo plugin "<skillへのパス>/plugin/smalltask-workspace"     # プロジェクトスコープ
+mimo plugin -g "<skillへのパス>/plugin/smalltask-workspace"  # グローバル
+```
+
+これで `.mimocode/mimocode.json` にエントリが書かれます。この手順を飛ばすと MiMoCode はアダプタを読み込まず、オートトリガーが発火しません。skill フォルダの再インストール / 再コピー後はコマンドを再実行してください — 登録は `.mimocode/mimocode.json` にあり、フォルダ内ではありません。
+
 ## ❓ FAQ
 
 **なぜプロジェクト外のみ？** プロジェクト作業はそのリポジトリ（履歴、`.git`、ツール）の中で行うべき。このスキルはプロジェクト外セッションがファイルをプロファイルや他プロジェクトに散らばらせるのを防ぎます。

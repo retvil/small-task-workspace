@@ -62,6 +62,15 @@ npx skills add retvil/small-task-workspace --skill small-task-workspace
 ```
 
 ya da repoyu projenizin `.mimocode/skills/` içine kopyalayın/symlink yapın.
+
+Ardından **eklentiyi bir kez kaydedin** — MiMoCode 0.1.18 `.mimocode/skills/*/plugin/` yolunu OTOMATIK algılamaz:
+
+```
+mimo plugin "<skill-ye-yol>/plugin/smalltask-workspace"     # proje kapsami
+mimo plugin -g "<skill-ye-yol>/plugin/smalltask-workspace"  # genel
+```
+
+Bu, kalemi `.mimocode/mimocode.json` içine yazar. Bu adım olmadan MiMoCode adaptörü yüklemez ve auto-tetik asla çalışmaz. Skill klasörünü yeniden kurduğunuzda / kopyaladığınızda komutu tekrarlayın — kayıt `.mimocode/mimocode.json` içindedir, klasörde değil.
 Yetenek `/small-task-workspace` verir; MiMoCode uyarlayıcısı
 (`plugin/smalltask-workspace.js` → `mimo.js`) onu otomatik tetikler.
 

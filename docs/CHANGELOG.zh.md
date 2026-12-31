@@ -7,6 +7,20 @@
 
 变更日志以英文为主要语言。翻译位于 `docs/CHANGELOG.<lang>.md`（每种语言一个文件）。
 
+
+## [0.2.1] - 2026-12-31
+
+### 修正
+- **MiMoCode 0.1.18 PluginModule 导出。** `plugin/mimo.js` 现在导出 `PluginModule` 形式（`{ id, server: (input) => Hooks }`）而非旧的 `events` 形式。旧形式下 MiMoCode 会加载包，但 `session.userQuery.pre` hook 从未触发，项目外的 session 不会创建 workspace。
+- **MiMoCode session CWD。** hook 从 `input.directory`（`PluginInput`）而非 `process.cwd()` 读取 session 工作目录 — 在 MiMoCode worker 进程中，那是 MiMoCode 安装目录。
+- **Layout-agnostic `skillRoot()`** 于 `smalltask-core.js`：通过标记文件同时解决平坦 MiMoCode 插件包（`<pkg>/smalltask-core.js`）与 repo 布局（`<root>/plugin/`）的配置。
+- **MiMoCode 显式注册：** `mimo plugin "<path>/plugin/smalltask-workspace"`（写入 `.mimocode/mimocode.json`）。MiMoCode 0.1.18 不自动发现 `.mimocode/skills/*/plugin/`。文档已更新。
+
+### 新增
+- 跨平台 shell fallback `scripts/new-smalltask.sh`（bash + POSIX 工具），为 macOS/Linux 镜像 PS1 fallback。
+
+[0.2.1]: https://github.com/retvil/small-task-workspace/releases/tag/v0.2.1
+
 ## [0.2.0] - 2026-12-30
 
 ### 变更

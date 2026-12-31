@@ -9,6 +9,20 @@ kurallarına uyar.
 Değişiklik günlüğü ana dil olarak İngilizce'de tutulur. Çeviriler
 `docs/CHANGELOG.<lang>.md` altında bulunur (dil başına bir dosya).
 
+
+## [0.2.1] - 2026-12-31
+
+### Düzeltildi
+- **MiMoCode 0.1.18 PluginModule dışa aktarımı.** `plugin/mimo.js` artık eski `events` biçimi yerine `PluginModule` biçimini (`{ id, server: (input) => Hooks }`) dışa aktarır. Eski biçimde MiMoCode paketi yüklerdi ama `session.userQuery.pre` kancası hiç tetiklenmezdi — proje dışı oturumlar workspace oluşturmuyordu.
+- **MiMoCode oturum CWD.** Kancık, oturumun çalışma dizinini `process.cwd()` yerine `input.directory` (`PluginInput`) üzerinden okur — MiMoCode worker sürecinde bu, MiMoCode kurulum dizinidir.
+- **Düzen bağımsız `skillRoot()`** `smalltask-core.js` içinde: yapılandırmayı hem düz MiMoCode eklenti pakette (`<pkg>/smalltask-core.js`), hem de repo düzeninde (`<root>/plugin/`) işaretçi dosyalarla çözümler.
+- **Açık MiMoCode kaydı:** `mimo plugin "<path>/plugin/smalltask-workspace"` (`.mimocode/mimocode.json` yazar). MiMoCode 0.1.18 `.mimocode/skills/*/plugin/`'i otomatik algılamaz. Belgeleme güncellendi.
+
+### Eklendi
+- Çapraz platform shell yedeği `scripts/new-smalltask.sh` (bash + POSIX araçları) — macOS/Linux için PS1 yedeğinin aynısı.
+
+[0.2.1]: https://github.com/retvil/small-task-workspace/releases/tag/v0.2.1
+
 ## [0.2.0] - 2026-12-30
 
 ### Değiştirildi
