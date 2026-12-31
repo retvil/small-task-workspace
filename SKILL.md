@@ -29,15 +29,21 @@ junk in the user profile or in unrelated projects. Works across agents.
 - **`plugin/smalltask-core.js`** — the ONE place that knows how to read the
   config, decide off-project, slug, and create the workspace. Agent-agnostic.
 - **Thin per-agent adapters** that map each host's native surface onto the core:
-  - `plugin/mimo.js` — MiMoCode `@mimo-ai/plugin@0.1.6`
-    (`session.userQuery.pre` → `core.run()`).
+  - `plugin/mimo.js` — MiMoCode 0.1.18 `@mimo-ai/plugin@0.1.6`. Exports the
+    `PluginModule` shape (`{ id, server: (input) => Hooks }`); the `server`
+    factory registers a `session.userQuery.pre` hook that calls
+    `core.run()`. The session cwd comes from `input.directory` (NOT
+    `process.cwd()` — that is MiMoCode's install dir in a worker process).
   - `plugin/opencode.js` — OpenCode 2.x `@opencode/plugin`
     (`ctx.session.hook("prompt", …)` + `ctx.location.directory`).
   - `plugin/claude-code.js` — Claude Code `UserPromptSubmit` hook (stdin JSON).
-- **Entry shims:** `plugin/smalltask-workspace.js` re-exports `mimo.js` so
-  MiMoCode's existing plugin registration keeps working.
+- **Entry shims:** `plugin/smalltask-workspace.js` re-exports `mimo.js` as
+  `default`, so MiMoCode's plugin loader finds the `PluginModule` at the
+  package's `main`.
 - **Windows fallback:** `scripts/new-smalltask.ps1 <slug>` — idempotent, works
   in every agent when no hook is wired.
+- **Cross-platform shell fallback:** `scripts/new-smalltask.sh <slug>` — same
+  idempotent job on macOS/Linux (bash + POSIX tools only).
 
 Each host loads its own adapter; the adapters are isolated from each other, so
 a bug in one can't take down a different agent.
@@ -134,8 +140,19 @@ was **not** created under `rootDir` — the skill must be a no-op there.
 
 ## Per-agent wiring
 
-- **MiMoCode:** the plugin is the skill's `plugin/` dir; `smalltask-workspace.js`
-  re-exports `mimo.js`. Nothing to register — it's loaded with the skill.
+- **MiMoCode:** **register the plugin explicitly** — MiMoCode 0.1.18 does not
+  auto-discover `.mimocode/skills/*/plugin/`:
+
+  ```
+  mimo plugin "<path-to-this-skill>/plugin/smalltask-workspace"      # project
+  mimo plugin -g "<path-to-this-skill>/plugin/smalltask-workspace"   # global
+  ```
+
+  This writes the entry into `.mimocode/mimocode.json` (`"plugin": ["…"]`).
+  The loaded entry is `plugin/smalltask-workspace.js` (re-exports `mimo.js`),
+  which exports the `PluginModule` shape MiMoCode 0.1.18 expects. If you
+  reinstall / re-copy the skill folder, re-run the `mimo plugin …` command —
+  the registration lives in `.mimocode/mimocode.json`, not in the folder.
 - **OpenCode:** add to `~/.config/opencode/opencode.jsonc`:
   `"plugins": [{ "package": "<path-to-this-skill>/plugin" }]` and name the
   entry file `server.js` (OpenCode 2.x discovers `server.js`; see `opencode.js`).
@@ -143,20 +160,25 @@ was **not** created under `rootDir` — the skill must be a no-op there.
   `~/.claude/settings.json` (or a plugin manifest) whose `command` is
   `node <this-skill>/plugin/claude-code.js`. The adapter reads the hook's
   stdin JSON and emits the workspace context line as additional context.
-- **Any agent (fallback):** `scripts\new-smalltask.ps1 <slug>`.
+- **Any agent (fallback):** `scripts\new-smalltask.ps1 <slug>` (Windows) or
+  `bash scripts/new-smalltask.sh <slug>` (macOS/Linux).
 
 ## Fallback command
 
-`powershell <skill-dir>\scripts\new-smalltask.ps1 <slug>` — run this when no
-hook is connected. It reads the same `smalltask.config.jsonc`, creates the
-folder, copies templates, and updates the index. It is idempotent:
+- **Windows:** `powershell <skill-dir>\scripts\new-smalltask.ps1 <slug>`
+- **macOS / Linux:** `bash <skill-dir>/scripts/new-smalltask.sh <slug>`
+
+Run the matching one when no hook is connected. It reads the same
+`smalltask.config.jsonc` (merge `smalltask.config.local.jsonc` over it),
+creates the folder, copies templates, and updates the index. Idempotent:
 re-running for an existing slug only refreshes the index row.
 
 ## Bundled resources
 
 - Templates live in `assets/templates/` (`PLAN.md`, `PROGRESS.md`,
   `.skills/`, `.tmp/`, `artifacts/`) — referenced, not duplicated here.
-- The Windows fallback is `scripts/new-smalltask.ps1`.
+- Fallbacks: `scripts/new-smalltask.ps1` (Windows/PowerShell) and
+  `scripts/new-smalltask.sh` (macOS/Linux, bash + POSIX tools).
 - The universal core is `plugin/smalltask-core.js`.
 - Per-agent adapters: `plugin/mimo.js`, `plugin/opencode.js`,
   `plugin/claude-code.js`.

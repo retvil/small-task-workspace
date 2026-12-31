@@ -8,6 +8,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 The changelog is maintained in English as the primary language. Translations
 live under `docs/CHANGELOG.<lang>.md` (one file per language).
 
+## [0.2.1] - 2026-12-31
+
+### Fixed
+- **MiMoCode 0.1.18 plugin export shape.** `plugin/mimo.js` now exports the
+  `PluginModule` form (`{ id, server: (input) => Hooks }`) instead of the old
+  `(ctx) => ({ events })` form. The old form made MiMoCode load the package
+  but never fire the `session.userQuery.pre` hook, so sessions created outside
+  a project produced **no** workspace. Verified: `mimo run` from an off-project
+  dir now creates `<rootDir>/<slug>/` + index row.
+- **MiMoCode session cwd.** The hook reads the session working directory from
+  `input.directory` (the `PluginInput` passed to `server()`), not
+  `process.cwd()` — which in a MiMoCode worker process is the MiMoCode install
+  dir, not the session's folder.
+- **`skillRoot()` layout-agnostic.** `smalltask-core.js` used to assume the
+  repo layout (`<root>/plugin/smalltask-core.js`). A registered MiMoCode plugin
+  package is flat (`<pkg>/smalltask-core.js`), so config resolution missed the
+  `smalltask.config.local.jsonc` and fell back to `~/.small-task-workspace`.
+  `skillRoot()` now probes both layouts via marker files
+  (`SKILL.md` / `smalltask.config.jsonc`).
+- **MiMoCode registration is explicit.** MiMoCode 0.1.18 does **not**
+  auto-discover `.mimocode/skills/*/plugin/`. Add the note + command:
+  `mimo plugin "<path>/plugin/smalltask-workspace"` (writes
+  `.mimocode/mimocode.json`). README + SKILL.md install sections updated.
+
+### Added
+- Cross-platform shell fallback `scripts/new-smalltask.sh` (bash + POSIX
+  tools) mirroring the PS1 fallback for macOS/Linux.
+
 ## [0.2.0] - 2026-12-30
 
 ### Changed
@@ -40,6 +68,7 @@ live under `docs/CHANGELOG.<lang>.md` (one file per language).
   `new URL(import.meta.url).pathname` (`/Y:/…` → `Y:\…`) so Node-on-Windows
   resolves the real skill root.
 
+[0.2.1]: https://github.com/retvil/small-task-workspace/releases/tag/v0.2.1
 [0.2.0]: https://github.com/retvil/small-task-workspace/releases/tag/v0.2.0
 
 ## [0.1.0] - 2026-12-30

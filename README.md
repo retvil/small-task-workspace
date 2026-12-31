@@ -26,8 +26,9 @@ adapters.
   thin adapter against the same core — no logic duplication.
 - 🔍 **Auto-trigger** — each agent's native event auto-creates the workspace
   when the cwd is off-project (deduped per session).
-- 🧪 **Windows fallback for any agent** — `scripts/new-smalltask.ps1 <slug>`
-  does the same job idempotently when no hook is connected.
+- 🧪 **Fallback for any agent** — `scripts/new-smalltask.ps1 <slug>`
+  (Windows) or `bash scripts/new-smalltask.sh <slug>` (macOS/Linux) does the
+  same job idempotently when no hook is connected.
 - 🛑 **On-project is a no-op** — if the cwd is inside a real project
   (`<offProjectRoots>\<Project>\`, when configured), the skill declines to
   create anything and tells you to work in that project.
@@ -88,9 +89,11 @@ history, `.git`, and tooling live. The skill's whole point is to stop
 off-project sessions from scattering files in the user profile and in
 unrelated projects.
 
-**Q: The hook didn't fire.** A: Make sure the right adapter is wired for your
-agent (see **Install**). Otherwise invoke `/small-task-workspace` manually or
-run `scripts\new-smalltask.ps1 <slug>`.
+**Q: The hook didn't fire.** A: For MiMoCode, confirm the plugin is
+**registered** (`mimo plugin …` → entry in `.mimocode/mimocode.json`); a
+skill folder alone is not enough. For any agent, make sure the right adapter
+is wired (see **Install**). Otherwise invoke `/small-task-workspace` manually
+or run `scripts\new-smalltask.ps1 <slug>`.
 
 **Q: How do I add support for a new agent (Cursor, Cline, …)?** A: Write one
 thin adapter in `plugin/` that maps that agent's native hook/event onto
@@ -111,9 +114,24 @@ it.
 npx skills add retvil/small-task-workspace --skill small-task-workspace
 ```
 
-or copy/symlink the repo into `.mimocode/skills/`. The installed folder
-exposes `/small-task-workspace`; the MiMoCode adapter
-(`plugin/smalltask-workspace.js` → `mimo.js`) auto-triggers with it.
+or copy/symlink the repo into `.mimocode/skills/`. **Then register the plugin
+once** (MiMoCode 0.1.18 does NOT auto-discover `.mimocode/skills/*/plugin/`):
+
+```
+mimo plugin "<path-to-installed>/plugin/smalltask-workspace"   # project scope
+mimo plugin -g "<path-to-installed>/plugin/smalltask-workspace"  # global scope
+```
+
+This writes the registration into `.mimocode/mimocode.json` (`"plugin":
+["…"]`). Without it the plugin loads nothing and the auto-trigger never
+fires. The adapter (`plugin/smalltask-workspace.js` → `mimo.js`) exports the
+`PluginModule` shape MiMoCode expects (`{ id, server: (input) => Hooks }`) and
+auto-triggers on `session.userQuery.pre`, using `input.directory` as the
+session cwd.
+
+> **If you reinstall / re-copy the skill folder** (e.g. a fresh T17-style
+> rebuild), re-run the `mimo plugin …` command — the registration lives in
+> `.mimocode/mimocode.json`, not in the skill folder itself.
 
 **OpenCode:** point the config at the plugin dir:
 
@@ -135,7 +153,8 @@ claude plugin install small-task-workspace
 (Registers the `UserPromptSubmit` hook from `.claude-plugin/plugin.json`
 automatically.)
 
-**Any agent / no hook:** `powershell scripts\new-smalltask.ps1 <slug>`.
+**Any agent / no hook:** `powershell scripts\new-smalltask.ps1 <slug>`
+(Windows) or `bash scripts/new-smalltask.sh <slug>` (macOS/Linux).
 
 ## 🤝 Contributing
 
