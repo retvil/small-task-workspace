@@ -28,12 +28,27 @@ function resolveWin(p) {
   return p;
 }
 
+// The core is shipped inside the skill's `plugin/` dir in the repo/skill
+// layout (<root>/plugin/smalltask-core.js), but a registered MiMoCode plugin
+// package (mimo plugin <path>) copies it to the package ROOT
+// (<pkg>/smalltask-core.js). Probe both so config resolution is layout-
+// agnostic: the skill root is the first of these two dirs that actually
+// contains the skill's marker file (SKILL.md or smalltask.config.jsonc).
+const SKILL_MARKERS = ['SKILL.md', 'smalltask.config.jsonc'];
+
 function skillRoot() {
-  try {
-    return resolveWin(dirname(dirname(new URL(import.meta.url).pathname)));
-  } catch {
-    return process.cwd();
+  const base = resolveWin(dirname(new URL(import.meta.url).pathname));
+  const candidates = [base, dirname(base)];
+  for (const dir of candidates) {
+    for (const marker of SKILL_MARKERS) {
+      try {
+        if (existsSync(join(dir, marker))) return dir;
+      } catch {
+        /* keep probing */
+      }
+    }
   }
+  return base;
 }
 
 const CONFIG_CANDIDATES = ['smalltask.config.jsonc', 'smalltask.config.local.jsonc'];
